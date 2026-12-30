@@ -578,8 +578,29 @@ def _parse_web(raw: dict[str, Any]) -> WebConfig:
     )
 
 
+# Bagian 'display' ditambahkan setelah banyak unit sudah punya data/config.json.
+# Karena itu ia OPSIONAL: config lama tetap dapat dimuat dan memakai nilai di bawah.
+DISPLAY_DEFAULTS: dict[str, Any] = {
+    "enabled": True,
+    "width": 480,
+    "height": 320,
+    "fullscreen": True,
+    "refresh_hz": 4.0,
+}
+
+
 def _parse_display(raw: dict[str, Any]) -> DisplayConfig:
-    sec = _require_mapping(raw.get("display"), "display")
+    provided = raw.get("display")
+    if provided is None:
+        logger.info(
+            "Bagian 'display' tidak ada di config; memakai default layar 3.5 inci "
+            "(%dx%d). Tambahkan bagian itu untuk menyetelnya.",
+            DISPLAY_DEFAULTS["width"],
+            DISPLAY_DEFAULTS["height"],
+        )
+        provided = {}
+    # Kunci yang tidak disebut pun memakai default, sehingga bagian parsial tetap sah.
+    sec = {**DISPLAY_DEFAULTS, **_require_mapping(provided, "display")}
     width = _require_int(sec, "width", "display")
     height = _require_int(sec, "height", "display")
     refresh = _require_num(sec, "refresh_hz", "display")

@@ -167,3 +167,39 @@ def test_example_config_has_no_pin_conflicts():
         assert pin not in DISPLAY_RESERVED_GPIO, f"GPIO{pin} dipakai display"
         assert pin not in HAT_RESERVED_GPIO, f"GPIO{pin} dicadangkan EEPROM HAT"
     assert len(set(pins)) == 3
+
+
+def test_config_without_display_section_still_loads(tmp_path: Path):
+    # Regresi: data/config.json yang dibuat sebelum bagian 'display' ada tidak boleh
+    # menggagalkan startup setelah upgrade.
+    data = json.loads((_repo_root() / "data" / "config.example.json").read_text(encoding="utf-8"))
+    del data["display"]
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    cfg = load_config(cfg_file, allow_example_fallback=False)
+
+    assert cfg.display.enabled is True
+    assert (cfg.display.width, cfg.display.height) == (480, 320)
+
+
+def test_partial_display_section_fills_the_rest_from_defaults(tmp_path: Path):
+    data = json.loads((_repo_root() / "data" / "config.example.json").read_text(encoding="utf-8"))
+    data["display"] = {"enabled": False}
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    cfg = load_config(cfg_file, allow_example_fallback=False)
+
+    assert cfg.display.enabled is False
+    assert cfg.display.refresh_hz == 4.0
+
+
+def test_display_values_are_still_validated(tmp_path: Path):
+    data = json.loads((_repo_root() / "data" / "config.example.json").read_text(encoding="utf-8"))
+    data["display"] = {"refresh_hz": 99}
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="refresh_hz"):
+        load_config(cfg_file, allow_example_fallback=False)
