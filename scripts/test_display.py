@@ -1,0 +1,172 @@
+"""Show the NutriScan operator UI on the 3.5 inch SPI panel, without any hardware.
+
+Berjalan melalui setiap state (IDLE, STABILIZING, PROCESSING, SENDING, COOLDOWN)
+dengan data contoh, sehingga layar dapat diverifikasi tanpa load cell atau kamera.
+"""
+
+from __future__ import annotations
+
+import argparse
+import itertools
+import sys
+import time
+from pathlib import Path
+
+_PROJECT_ROOT = Path(__file__).resolve().parents[1]
+_SRC_DIR = _PROJECT_ROOT / "src"
+if str(_SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(_SRC_DIR))
+
+from nutriscan.core.runtime_env import (  # noqa: E402
+    apply_arm_runtime_guards,
+    reexec_with_arm_guards_if_needed,
+)
+
+if __name__ == "__main__":
+    reexec_with_arm_guards_if_needed(enable_gui=True)
+
+apply_arm_runtime_guards(enable_gui=True)
+
+from nutriscan.core.config import load_config  # noqa: E402
+from nutriscan.core.hold import (  # noqa: E402
+    add_hold_arguments,
+    format_summary_banner,
+    gui_display_available,
+    run_with_hold,
+)
+from nutriscan.core.logger import configure_logging  # noqa: E402
+from nutriscan.core.state_machine import ScanState, StateSnapshot  # noqa: E402
+from nutriscan.ui.display import TkDisplayRenderer, build_display_frame  # noqa: E402
+
+DEMO_PAYLOAD = {
+    "jumlah_deteksi": 3,
+    "komponen": {
+        "Nasi": {"proporsi": 0.50, "estimasi_gram": 175.9},
+        "Ayam Goreng": {"proporsi": 0.30, "estimasi_gram": 105.6},
+        "Sawi": {"proporsi": 0.20, "estimasi_gram": 70.4},
+    },
+    "total_gizi": {"energi_kcal": 635.18},
+}
+
+
+def demo_snapshots() -> list[tuple[str, StateSnapshot]]:
+    """One representative snapshot per state, plus the error screen."""
+    return [
+        ("IDLE kosong", StateSnapshot(ScanState.IDLE, 0.0, None, 0.0, None, False, None)),
+        ("STABILIZING", StateSnapshot(ScanState.STABILIZING, 348.2, None, 0.8, None, False, None)),
+        ("PROCESSING", StateSnapshot(ScanState.PROCESSING, 351.9, 351.9, 0.0, None, False, None)),
+        ("SENDING", StateSnapshot(ScanState.SENDING, 351.9, 351.9, 0.0, DEMO_PAYLOAD, False, None)),
+        (
+            "COOLDOWN",
+            StateSnapshot(ScanState.COOLDOWN, 351.9, 351.9, 0.0, DEMO_PAYLOAD, False, None),
+        ),
+        (
+            "COOLDOWN + oklusi",
+            StateSnapshot(ScanState.COOLDOWN, 351.9, 351.9, 0.0, DEMO_PAYLOAD, True, None),
+        ),
+        (
+            "IDLE dgn hasil",
+            StateSnapshot(ScanState.IDLE, 0.0, None, 0.0, DEMO_PAYLOAD, False, None),
+        ),
+        (
+            "ERROR",
+            StateSnapshot(
+                ScanState.IDLE, 0.0, None, 0.0, None, False,
+                "Timeout menunggu HX711 DOUT menjadi LOW",
+            ),
+        ),
+    ]
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Tes tampilan layar 3.5 inci NutriScan")
+    parser.add_argument("--config", default=None, help="Path file JSON konfigurasi")
+    parser.add_argument(
+        "--seconds", type=float, default=2.5, help="Lama tiap state ditampilkan (default: 2.5)"
+    )
+    parser.add_argument(
+        "--loop", action="store_true", help="Ulangi siklus terus sampai jendela ditutup"
+    )
+    parser.add_argument(
+        "--windowed", action="store_true", help="Jangan fullscreen (untuk mencoba di laptop)"
+    )
+    parser.add_argument(
+        "--text-only", action="store_true", help="Cetak isi tiap layar ke terminal, tanpa jendela"
+    )
+    add_hold_arguments(parser)
+    return parser.parse_args(argv)
+
+
+def _print_frame(name: str, frame) -> None:
+    print(f"\n--- {name} ---")
+    print(f"  [{frame.state_label}]  {frame.weight_text}")
+    print(f"  {frame.headline}")
+    for line in frame.lines:
+        print(f"    {line}")
+    print(f"  {frame.footer}")
+
+
+def run_display_demo(args, output_fn=print) -> int:
+    cfg = load_config(args.config, allow_example_fallback=True)
+    scenes = demo_snapshots()
+
+    if args.text_only or not gui_display_available():
+        if not args.text_only:
+            output_fn("[INFO] DISPLAY/WAYLAND_DISPLAY tidak terdeteksi; mencetak ke terminal.")
+        for name, snap in scenes:
+            _print_frame(name, build_display_frame(snap, cfg.device.id,
+                                                   cfg.loadcell.trigger_threshold_g))
+        output_fn(
+            format_summary_banner(
+                "RINGKASAN LAYAR", {"layar diuji": len(scenes)}, "MODE TEKS (tanpa jendela)"
+            )
+        )
+        return 0
+
+    try:
+        renderer = TkDisplayRenderer(
+            cfg.display.width, cfg.display.height, fullscreen=not args.windowed
+        )
+    except Exception as exc:
+        output_fn(f"\n[ERROR] Tidak dapat membuka jendela layar: {exc}")
+        output_fn("  Pastikan desktop aktif dan DISPLAY tersetel, atau pakai --text-only.")
+        return 1
+
+    output_fn(f"Menampilkan {len(scenes)} layar. Tekan 'q' atau Esc di jendela untuk berhenti.")
+    shown = 0
+    try:
+        sequence = itertools.cycle(scenes) if args.loop else iter(scenes)
+        for name, snap in sequence:
+            if renderer.closed:
+                break
+            frame = build_display_frame(snap, cfg.device.id, cfg.loadcell.trigger_threshold_g)
+            renderer.draw(frame)
+            output_fn(f"  [{frame.state_label:<10}] {name}")
+            shown += 1
+            deadline = time.monotonic() + args.seconds
+            while time.monotonic() < deadline and not renderer.closed:
+                renderer.draw(frame)
+                time.sleep(0.05)
+    except KeyboardInterrupt:
+        output_fn("\nDihentikan oleh pengguna.")
+    finally:
+        renderer.close()
+
+    output_fn(
+        format_summary_banner(
+            "RINGKASAN LAYAR",
+            {"layar ditampilkan": shown},
+            f"{cfg.display.width}x{cfg.display.height}",
+        )
+    )
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    configure_logging(level="WARNING", enable_file=False)
+    return run_with_hold(lambda: run_display_demo(args), hold=args.hold)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

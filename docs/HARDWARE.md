@@ -267,6 +267,23 @@ dtoverlay=waveshare35a
 
 Ganti `waveshare35a` sesuai varian papan Anda (lihat tabel overlay di bawah).
 
+#### Menampilkan UI NutriScan di layar ini
+
+Overlay di atas membuat panel muncul sebagai framebuffer kedua (`/dev/fb1`), sedangkan desktop secara bawaan berjalan di `/dev/fb0` (HDMI). Arahkan desktop ke panel SPI dengan menambahkan ini ke `~/.bash_profile`:
+
+```bash
+export FRAMEBUFFER=/dev/fb1
+startx 2> /tmp/xorg_errors
+```
+
+Setelah desktop tampil di panel, aplikasi akan menggambar UI operatornya ke sana. Uji dulu tanpa hardware apa pun:
+
+```bash
+make test-display
+```
+
+Perintah itu menampilkan setiap state (SIAP, MENIMBANG, MEMINDAI, MENGIRIM, SELESAI, dan layar error) dengan data contoh. Tekan `q` atau `Esc` di jendela untuk berhenti. Tanpa desktop aktif, skripnya otomatis mencetak isi tiap layar ke terminal, jadi tetap berguna lewat SSH.
+
 > [!NOTE]
 > **Pinout ini sama untuk ketiga varian Waveshare.** Wiki resmi 3.5inch RPi LCD **(A)**, **(B)**, dan **(C)** mendefinisikan pemetaan 26-pin yang **identik** — termasuk `TP_IRQ` di pin 11 dan `TP_CS` di pin 26. Karena touch controller unit Anda sudah dikonfirmasi **XPT2046**, tabel di atas berlaku apa pun variannya.
 >
@@ -302,6 +319,39 @@ Kipas 5V tersambung langsung ke rel daya, jadi **berputar terus** tanpa kendali 
 | Kaki 2 | **Pin 39** | GND |
 
 Tidak perlu resistor eksternal — driver memakai *internal pull-up* `gpiozero`, sehingga tombol cukup menghubungkan GPIO26 ke GND saat ditekan.
+
+---
+
+## 5.6 UI Operator di Layar 3.5 Inci
+
+Aplikasi menggambar status sistem ke panel secara langsung, tanpa browser. Satu layar per state:
+
+| State | Badge | Isi layar |
+|---|---|---|
+| `IDLE` | **SIAP** (abu-abu) | Ajakan meletakkan nampan + ringkasan hasil scan sebelumnya |
+| `STABILIZING` | **MENIMBANG** (oranye) | Berat berjalan + hitungan detik stabilisasi |
+| `PROCESSING` | **MEMINDAI** (biru) | Berat terkunci selagi NCNN bekerja |
+| `SENDING` | **MENGIRIM** (ungu) | Komponen teratas selagi disimpan & dikirim |
+| `COOLDOWN` | **SELESAI** (hijau) | Jumlah komponen, proporsi, estimasi gram, total kalori |
+| error apa pun | **GAGAL** (merah) | Pesan kesalahan memenuhi layar |
+
+Bila deteksi menunjukkan piring tertutup sebagian, baris peringatan merah selalu ditampilkan — ia menggeser satu baris komponen, bukan ikut terpotong.
+
+### Pengaturan
+
+```json
+{
+  "display": {
+    "enabled": true,
+    "width": 480,
+    "height": 320,
+    "fullscreen": true,
+    "refresh_hz": 4.0
+  }
+}
+```
+
+Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi headless). Layar **tidak pernah menjatuhkan aplikasi**: bila Tk atau desktop tidak tersedia, sistem mencatat peringatan dan terus berjalan.
 
 ---
 

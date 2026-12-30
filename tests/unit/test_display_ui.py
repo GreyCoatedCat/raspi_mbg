@@ -1,0 +1,178 @@
+"""Composition rules for the 3.5 inch operator display."""
+
+import pytest
+
+from nutriscan.core.state_machine import ScanState, StateSnapshot
+from nutriscan.ui.display import (
+    MAX_LINES,
+    STATE_STYLE,
+    DisplayFrame,
+    LocalDisplay,
+    build_display_frame,
+)
+
+PAYLOAD = {
+    "jumlah_deteksi": 3,
+    "komponen": {
+        "Nasi": {"proporsi": 0.50, "estimasi_gram": 175.9},
+        "Ayam Goreng": {"proporsi": 0.30, "estimasi_gram": 105.6},
+        "Sawi": {"proporsi": 0.20, "estimasi_gram": 70.4},
+    },
+    "total_gizi": {"energi_kcal": 635.18},
+}
+
+
+def snap(state, weight=0.0, locked=None, elapsed=0.0, payload=None, occ=False, err=None):
+    return StateSnapshot(state, weight, locked, elapsed, payload, occ, err)
+
+
+# ------------------------------------------------------------------ per state
+
+
+@pytest.mark.parametrize("state", list(ScanState))
+def test_every_state_has_its_own_badge(state):
+    frame = build_display_frame(snap(state))
+
+    assert frame.state_label == STATE_STYLE[state][0]
+    assert frame.accent.startswith("#")
+    assert frame.headline
+
+
+def test_idle_tells_operator_the_trigger_weight():
+    frame = build_display_frame(snap(ScanState.IDLE), trigger_threshold_g=30.0)
+
+    assert "30 g" in frame.headline
+
+
+def test_stabilizing_shows_the_elapsed_hold_time():
+    frame = build_display_frame(snap(ScanState.STABILIZING, weight=348.2, elapsed=0.8))
+
+    assert "0.8" in frame.headline
+    assert frame.weight_text == "348 g"
+
+
+def test_processing_shows_the_locked_weight():
+    frame = build_display_frame(snap(ScanState.PROCESSING, weight=351.9, locked=351.9))
+
+    assert any("352 g" in line for line in frame.lines)
+
+
+def test_cooldown_lists_components_and_total_calories():
+    frame = build_display_frame(
+        snap(ScanState.COOLDOWN, weight=351.9, locked=351.9, payload=PAYLOAD),
+        device_name="NUTRISCAN-PI-01",
+    )
+
+    assert "3 komponen" in frame.headline
+    assert frame.lines[0].startswith("Nasi")       # terbesar lebih dulu
+    assert "635 kkal" in frame.footer
+    assert "NUTRISCAN-PI-01" in frame.footer
+
+
+def test_cooldown_without_detection_says_so():
+    frame = build_display_frame(
+        snap(ScanState.COOLDOWN, payload={"jumlah_deteksi": 0, "komponen": {}})
+    )
+
+    assert "Tidak ada makanan" in frame.headline
+
+
+def test_idle_keeps_showing_the_previous_result():
+    frame = build_display_frame(snap(ScanState.IDLE, payload=PAYLOAD))
+
+    assert any("Hasil terakhir" in line for line in frame.lines)
+
+
+# ------------------------------------------------------------------ berat
+
+
+@pytest.mark.parametrize(
+    ("grams", "expected"),
+    [(0.0, "0 g"), (351.9, "352 g"), (1250.0, "1.25 kg"), (None, "--- g")],
+)
+def test_weight_formatting(grams, expected):
+    assert build_display_frame(snap(ScanState.IDLE, weight=grams)).weight_text == expected
+
+
+# ------------------------------------------------------------------ error & oklusi
+
+
+def test_error_takes_over_the_whole_screen():
+    frame = build_display_frame(snap(ScanState.PROCESSING, err="Timeout HX711 DOUT"))
+
+    assert frame.is_error
+    assert frame.state_label == "GAGAL"
+    assert any("Timeout" in line for line in frame.lines)
+
+
+def test_occlusion_warning_is_never_dropped_when_lines_are_full():
+    # Regresi: dengan 4+ komponen, peringatan oklusi sempat terpotong hilang.
+    crowded = dict(PAYLOAD)
+    crowded["komponen"] = dict(PAYLOAD["komponen"])
+    crowded["komponen"]["Tempe Orek"] = {"proporsi": 0.12, "estimasi_gram": 42.0}
+    crowded["komponen"]["Kerupuk"] = {"proporsi": 0.08, "estimasi_gram": 28.0}
+
+    frame = build_display_frame(snap(ScanState.COOLDOWN, payload=crowded, occ=True))
+
+    assert len(frame.lines) <= MAX_LINES
+    assert frame.lines[-1].startswith("!"), "peringatan oklusi harus tetap tampil"
+
+
+def test_lines_never_exceed_the_panel_budget():
+    crowded = {"jumlah_deteksi": 9, "komponen": {
+        f"Menu {i}": {"proporsi": 0.1, "estimasi_gram": 10.0} for i in range(9)
+    }}
+
+    frame = build_display_frame(snap(ScanState.COOLDOWN, payload=crowded))
+
+    assert len(frame.lines) <= MAX_LINES
+
+
+def test_malformed_payload_does_not_crash_the_screen():
+    for bad in ({"komponen": None}, {"komponen": []}, {"komponen": {"X": "bukan dict"}}, {}):
+        frame = build_display_frame(snap(ScanState.COOLDOWN, payload=bad))
+        assert isinstance(frame, DisplayFrame)
+
+
+# ------------------------------------------------------------------ LocalDisplay
+
+
+class _FakeRenderer:
+    def __init__(self):
+        self.frames = []
+        self.closed = False
+
+    def draw(self, frame):
+        self.frames.append(frame)
+
+    def close(self):
+        self.closed = True
+
+
+def test_local_display_draws_the_current_snapshot():
+    renderer = _FakeRenderer()
+    display = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.COOLDOWN, payload=PAYLOAD),
+        renderer_factory=lambda: renderer,
+    )
+    display._renderer = renderer
+
+    frame = display.render_once()
+
+    assert frame.state_label == "SELESAI"
+    assert renderer.frames == [frame]
+
+
+def test_local_display_survives_a_missing_screen(caplog):
+    def boom():
+        raise RuntimeError("no display name and no $DISPLAY environment variable")
+
+    display = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.IDLE),
+        renderer_factory=boom,
+        sleeper=lambda _s: None,
+    )
+    display._running = True
+    display._loop()          # tidak boleh melempar: aplikasi harus tetap jalan
+
+    assert any("Layar lokal tidak aktif" in r.message for r in caplog.records)

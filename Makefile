@@ -1,4 +1,4 @@
-.PHONY: setup run run-mock check check-env sanity sanity-auto wiring test-camera test-camera-live test-loadcell test-loadcell-mock calibrate test test-coverage lint clean
+.PHONY: setup run run-mock check check-env sanity sanity-auto test-display wiring test-camera test-camera-live test-loadcell test-loadcell-mock calibrate test test-coverage lint clean
 
 setup:
 	bash scripts/install.sh
@@ -13,7 +13,7 @@ run-mock:
 # Tambahkan HOLD=--no-hold untuk langsung keluar, misal: make check-env HOLD=--no-hold
 HOLD ?=
 
-check: check-env test-loadcell test-camera
+check: check-env test-loadcell test-camera test-display
 
 # Sanity check tiap pin & kabel. Interaktif: minta beban, tekan tombol, konfirmasi kipas.
 sanity:
@@ -37,6 +37,10 @@ test-loadcell:
 
 test-loadcell-mock:
 	PYTHONPATH=src python3 scripts/test_loadcell.py --mock --count 20 $(HOLD)
+
+# Tampilkan UI operator di layar 3.5 inci tanpa hardware apa pun.
+test-display:
+	PYTHONPATH=src python3 scripts/test_display.py $(HOLD)
 
 calibrate:
 	PYTHONPATH=src python3 scripts/calibrate_hx711.py $(HOLD)

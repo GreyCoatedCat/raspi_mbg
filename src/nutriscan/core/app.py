@@ -25,6 +25,7 @@ from nutriscan.core.logger import configure_logging, get_logger
 from nutriscan.core.state_machine import NutriScanStateMachine, ScanState
 from nutriscan.db.cloud_sync import CloudSync
 from nutriscan.db.database import Database
+from nutriscan.ui.display import LocalDisplay
 from nutriscan.hardware.camera import CameraManager
 from nutriscan.hardware.loadcell import LoadCell
 
@@ -104,6 +105,7 @@ class NutriScanApp:
         self.last_drawn_frame_bgr: np.ndarray | None = None
 
         self._btn_fisik = None
+        self.local_display: LocalDisplay | None = None
         self._running = False
         self._snapshot_event = threading.Event()
         self._frame_queue: queue.Queue[tuple[np.ndarray, float | None]] = queue.Queue(maxsize=1)
@@ -312,12 +314,29 @@ class NutriScanApp:
             )
         for thread in self._threads:
             thread.start()
+
+        if self.config.display.enabled:
+            self.local_display = LocalDisplay(
+                snapshot_fn=self.sm.snapshot,
+                device_name=self.config.device.id,
+                trigger_threshold_g=self.config.loadcell.trigger_threshold_g,
+                width=self.config.display.width,
+                height=self.config.display.height,
+                fullscreen=self.config.display.fullscreen,
+                refresh_hz=self.config.display.refresh_hz,
+                sleeper=self._sleeper,
+            )
+            self.local_display.start()
+
         logger.info("NutriScan aktif (%d worker thread berjalan)", len(self._threads))
 
     def stop(self) -> None:
         """Gracefully stop background workers and release hardware."""
         logger.info("Mematikan NutriScan...")
         self._running = False
+        if self.local_display is not None:
+            self.local_display.stop()
+            self.local_display = None
         self._snapshot_event.set()
         for thread in self._threads:
             thread.join(timeout=1.5)

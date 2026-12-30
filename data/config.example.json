@@ -16,7 +16,9 @@
   },
   "camera": {
     "backend": "auto",
-    "camera_ids": [0],
+    "camera_ids": [
+      0
+    ],
     "width": 1280,
     "height": 720,
     "use_mjpeg": true,
@@ -48,7 +50,14 @@
     "cooldown_min_s": 1.0,
     "mock": {
       "enabled": false,
-      "weights_g": [0.0, 352.0, 352.3, 351.9, 352.1, 0.0],
+      "weights_g": [
+        0.0,
+        352.0,
+        352.3,
+        351.9,
+        352.1,
+        0.0
+      ],
       "static_weight_g": null,
       "noise_g": 0.3,
       "hold_seconds_per_step": 2.0
@@ -100,5 +109,12 @@
     "host": "0.0.0.0",
     "port": 5000,
     "api_key_env": "NUTRISCAN_API_KEY"
+  },
+  "display": {
+    "enabled": true,
+    "width": 480,
+    "height": 320,
+    "fullscreen": true,
+    "refresh_hz": 4.0
   }
 }

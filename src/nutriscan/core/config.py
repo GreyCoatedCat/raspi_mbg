@@ -155,6 +155,17 @@ class WebConfig:
 
 
 @dataclass(frozen=True)
+class DisplayConfig:
+    """Local 3.5 inch SPI panel that shows scan state to the operator."""
+
+    enabled: bool
+    width: int
+    height: int
+    fullscreen: bool
+    refresh_hz: float
+
+
+@dataclass(frozen=True)
 class AppConfig:
     project_root: Path
     config_path: Path
@@ -167,6 +178,7 @@ class AppConfig:
     storage: StorageConfig
     sync: SyncConfig
     web: WebConfig
+    display: DisplayConfig
 
 
 def default_project_root() -> Path:
@@ -566,6 +578,24 @@ def _parse_web(raw: dict[str, Any]) -> WebConfig:
     )
 
 
+def _parse_display(raw: dict[str, Any]) -> DisplayConfig:
+    sec = _require_mapping(raw.get("display"), "display")
+    width = _require_int(sec, "width", "display")
+    height = _require_int(sec, "height", "display")
+    refresh = _require_num(sec, "refresh_hz", "display")
+    if width < 64 or height < 64:
+        raise ConfigError("'display.width' dan 'display.height' harus >= 64 piksel")
+    if not (0.5 <= refresh <= 30.0):
+        raise ConfigError("'display.refresh_hz' harus di antara 0.5..30.0")
+    return DisplayConfig(
+        enabled=_require_bool(sec, "enabled", "display"),
+        width=width,
+        height=height,
+        fullscreen=_require_bool(sec, "fullscreen", "display"),
+        refresh_hz=refresh,
+    )
+
+
 def load_config(
     config_path: Path | str | None = None,
     allow_example_fallback: bool = False,
@@ -619,6 +649,7 @@ def load_config(
         storage=_parse_storage(raw, root),
         sync=_parse_sync(raw),
         web=_parse_web(raw),
+        display=_parse_display(raw),
     )
 
 

@@ -115,6 +115,7 @@ Setiap skrip pengecekan komponen **menahan hasilnya di layar sampai Anda sendiri
 | `make test-camera-live` | Kamera + AI berulang (live preview) | `q` di jendela, lalu `ENTER`/`q` di terminal |
 | `make test-loadcell` | Load Cell HX711 (streaming berat) | `Ctrl+C`, lalu `ENTER`/`q` di terminal |
 | `make calibrate` | Kalibrasi `reference_unit` HX711 | `ENTER`/`q` di terminal |
+| `make test-display` | UI operator di layar 3.5 inci (tanpa hardware) | `q`/Esc di jendela |
 | `make sanity` | **Sanity check tiap pin & kabel semua komponen** | `ENTER`/`q` di terminal |
 | `make sanity-auto` | Sanity check tanpa uji interaktif | `ENTER`/`q` di terminal |
 | `make check` | Menjalankan ketiga pengecekan utama berurutan | per komponen seperti di atas |
@@ -225,3 +226,5 @@ sudo journalctl -u nutriscan -f
 ```
 
 Web Dashboard lokal dapat diakses melalui browser di jaringan lokal pada `http://<IP_RASPBERRY_PI>:5000`.
+
+Selain itu, **UI operator tampil langsung di layar 3.5 inci**: badge status berwarna per state (SIAP / MENIMBANG / MEMINDAI / MENGIRIM / SELESAI), berat berjalan, komponen terdeteksi, dan total kalori. Atur lewat section `display` di `data/config.json`, atau coba tanpa hardware dengan `make test-display`. Rinciannya di [`docs/HARDWARE.md` §5.6](docs/HARDWARE.md#56-ui-operator-di-layar-35-inci).
