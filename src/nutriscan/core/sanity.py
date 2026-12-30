@@ -203,15 +203,17 @@ def check_kms_overlay(config_txt: str | None) -> CheckResult:
     has_fbtft = any("dtoverlay=waveshare3" in ln or "dtoverlay=tft" in ln for ln in active)
 
     if has_kms:
-        detail = "dtoverlay=vc4-kms-v3d aktif"
+        # Keduanya aktif adalah konfigurasi yang DIINGINKAN proyek ini: fbtft
+        # menyediakan /dev/fb1 untuk panel, KMS melayani desktop & libcamera.
         if has_fbtft:
             return CheckResult(
-                "Driver KMS", pins, WARN,
-                f"{detail}, tetapi overlay fbtft juga aktif",
-                "Keduanya bisa berebut. Bila layar/VNC bermasalah, pakai fbcp "
-                "dan nonaktifkan overlay fbtft.",
+                "Driver KMS", pins, PASS,
+                "vc4-kms-v3d + overlay panel fbtft sama-sama aktif",
             )
-        return CheckResult("Driver KMS", pins, PASS, detail)
+        return CheckResult(
+            "Driver KMS", pins, PASS,
+            "vc4-kms-v3d aktif (tanpa overlay panel fbtft)",
+        )
 
     return CheckResult(
         "Driver KMS", pins, FAIL,

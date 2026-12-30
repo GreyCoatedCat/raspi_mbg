@@ -312,11 +312,23 @@ def test_check_kms_overlay_passes_on_a_healthy_config():
     assert check_kms_overlay("dtparam=spi=on\ndtoverlay=vc4-kms-v3d\n").status == PASS
 
 
-def test_check_kms_overlay_warns_when_both_drivers_are_active():
+def test_both_drivers_active_is_the_intended_setup():
+    # Panel butuh fbtft untuk /dev/fb1; kamera & desktop butuh KMS. Keduanya benar.
     from nutriscan.core.sanity import check_kms_overlay
 
     both = check_kms_overlay("dtoverlay=vc4-kms-v3d\ndtoverlay=waveshare35a\n")
-    assert both.status == WARN
+    assert both.status == PASS
+
+
+def test_commented_duplicate_kms_line_is_ignored():
+    # config.txt nyata sering menyisakan baris lama yang dikomentari skrip vendor.
+    from nutriscan.core.sanity import check_kms_overlay
+
+    real = check_kms_overlay(
+        "#dtoverlay=vc4-kms-v3d\ndtoverlay=waveshare35a\n"
+        "dtoverlay=vc4-kms-v3d\nmax_framebuffers=2\n"
+    )
+    assert real.status == PASS
 
 
 def test_check_kms_overlay_skips_when_config_is_unreadable():
