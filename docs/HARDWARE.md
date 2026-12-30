@@ -351,7 +351,15 @@ Bila deteksi menunjukkan piring tertutup sebagian, baris peringatan merah selalu
 }
 ```
 
-Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi headless). Layar **tidak pernah menjatuhkan aplikasi**: bila Tk atau desktop tidak tersedia, sistem mencatat peringatan dan terus berjalan.
+Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi headless), atau jalankan sekali saja tanpa layar dengan `python main.py --no-display`. Layar **tidak pernah menjatuhkan aplikasi**: bila Tk atau desktop tidak tersedia, sistem mencatat peringatan dan terus berjalan.
+
+### Autostart systemd
+
+`deploy/setup_autostart.sh` menyisipkan `DISPLAY` dan `XAUTHORITY` ke unit systemd, karena service tanpa keduanya berjalan tanpa akses layar dan panel tidak akan menampilkan apa pun. Skrip memakai `DISPLAY` sesi Anda saat ini (default `:0`); timpa bila perlu:
+
+```bash
+DISPLAY=:0 ./deploy/setup_autostart.sh
+```
 
 ---
 

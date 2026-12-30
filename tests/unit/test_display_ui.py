@@ -176,3 +176,21 @@ def test_local_display_survives_a_missing_screen(caplog):
     display._loop()          # tidak boleh melempar: aplikasi harus tetap jalan
 
     assert any("Layar lokal tidak aktif" in r.message for r in caplog.records)
+
+
+def test_no_display_flag_turns_the_panel_off():
+    # Operator harus bisa menjalankan unit headless tanpa menyunting config.
+    from nutriscan.core.app import parse_args
+
+    assert parse_args([]).no_display is False
+    assert parse_args(["--no-display"]).no_display is True
+
+
+def test_start_honours_enable_display(monkeypatch):
+    import inspect
+
+    from nutriscan.core.app import NutriScanApp
+
+    source = inspect.getsource(NutriScanApp.start)
+    # Layar hanya hidup bila config DAN flag runtime sama-sama mengizinkan.
+    assert "enable_display and self.config.display.enabled" in source

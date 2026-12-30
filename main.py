@@ -14,10 +14,14 @@ from nutriscan.core.runtime_env import (  # noqa: E402
     reexec_with_arm_guards_if_needed,
 )
 
-if __name__ == "__main__":
-    reexec_with_arm_guards_if_needed(enable_gui=False)
+# UI operator menggambar ke layar 3.5 inci, jadi guard GUI harus aktif kecuali
+# dijalankan headless lewat --no-display.
+_WANT_GUI = "--no-display" not in sys.argv
 
-apply_arm_runtime_guards(enable_gui=False)
+if __name__ == "__main__":
+    reexec_with_arm_guards_if_needed(enable_gui=_WANT_GUI)
+
+apply_arm_runtime_guards(enable_gui=_WANT_GUI)
 
 from nutriscan.core.app import main  # noqa: E402
 

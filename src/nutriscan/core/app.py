@@ -292,7 +292,7 @@ class NutriScanApp:
 
         return completed_payload
 
-    def start(self, enable_web: bool = True) -> None:
+    def start(self, enable_web: bool = True, enable_display: bool = True) -> None:
         """Start multi-threaded production workers (DICA Core-Pinning)."""
         self.initialize()
         _try_pin_core(0, "MainThread")
@@ -315,7 +315,7 @@ class NutriScanApp:
         for thread in self._threads:
             thread.start()
 
-        if self.config.display.enabled:
+        if enable_display and self.config.display.enabled:
             self.local_display = LocalDisplay(
                 snapshot_fn=self.sm.snapshot,
                 device_name=self.config.device.id,
@@ -375,6 +375,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Jalankan 1 siklus scan lengkap lalu keluar",
     )
     parser.add_argument(
+        "--no-display",
+        action="store_true",
+        help="Jangan tampilkan UI operator di layar 3.5 inci (jalankan headless)",
+    )
+    parser.add_argument(
         "--no-web",
         action="store_true",
         help="Nonaktifkan Flask Web Dashboard lokal",
@@ -425,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
             logger.info("Selesai (--once). Scan ID: %s", (result or {}).get("scan_id"))
             return 0
 
-        app.start(enable_web=not args.no_web)
+        app.start(enable_web=not args.no_web, enable_display=not args.no_display)
         while not stop_event.wait(timeout=0.5):
             pass
     finally:
