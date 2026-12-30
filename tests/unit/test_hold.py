@@ -164,3 +164,39 @@ def test_format_summary_banner_lists_tallies_and_verdict():
 
     assert "12 OK / 3 MISS" in banner
     assert "BELUM SIAP PRODUKSI" in banner
+
+
+def test_running_x_displays_reads_the_socket_directory(tmp_path):
+    from nutriscan.core.hold import running_x_displays
+
+    (tmp_path / "X0").touch()
+    (tmp_path / "X1").touch()
+    (tmp_path / "bukan-soket").touch()
+
+    assert running_x_displays(str(tmp_path)) == [":0", ":1"]
+
+
+def test_running_x_displays_handles_a_missing_directory():
+    from nutriscan.core.hold import running_x_displays
+
+    assert running_x_displays("/tidak/ada/direktori/ini") == []
+
+
+def test_display_hint_names_the_running_display(monkeypatch):
+    # Kasus nyata: desktop VNC berjalan, tapi shell SSH tidak menyetel DISPLAY.
+    import nutriscan.core.hold as hold_mod
+
+    monkeypatch.setattr(hold_mod, "running_x_displays", lambda *a, **k: [":0"])
+    hint = hold_mod.display_hint()
+
+    assert "DISPLAY=:0" in hint
+
+
+def test_display_hint_explains_how_to_start_a_desktop(monkeypatch):
+    import nutriscan.core.hold as hold_mod
+
+    monkeypatch.setattr(hold_mod, "running_x_displays", lambda *a, **k: [])
+    hint = hold_mod.display_hint()
+
+    assert "startx" in hint
+    assert "fb1" in hint

@@ -30,6 +30,7 @@ apply_arm_runtime_guards(enable_gui=True)
 from nutriscan.core.config import load_config  # noqa: E402
 from nutriscan.core.hold import (  # noqa: E402
     add_hold_arguments,
+    display_hint,
     format_summary_banner,
     gui_display_available,
     run_with_hold,
@@ -113,6 +114,7 @@ def run_display_demo(args, output_fn=print) -> int:
     if args.text_only or not gui_display_available():
         if not args.text_only:
             output_fn("[INFO] DISPLAY/WAYLAND_DISPLAY tidak terdeteksi; mencetak ke terminal.")
+            output_fn(f"       {display_hint()}")
         for name, snap in scenes:
             _print_frame(name, build_display_frame(snap, cfg.device.id,
                                                    cfg.loadcell.trigger_threshold_g))
@@ -121,6 +123,8 @@ def run_display_demo(args, output_fn=print) -> int:
                 "RINGKASAN LAYAR", {"layar diuji": len(scenes)}, "MODE TEKS (tanpa jendela)"
             )
         )
+        if not args.text_only:
+            output_fn(f"\n{display_hint()}")
         return 0
 
     try:

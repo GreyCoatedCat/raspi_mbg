@@ -278,10 +278,9 @@ class LocalDisplay:
         try:
             self._renderer = self._make_renderer()
         except Exception as exc:
-            logger.warning(
-                "Layar lokal tidak aktif (%s). Jalankan dengan desktop aktif "
-                "dan DISPLAY tersetel, atau matikan display.enabled di config.", exc
-            )
+            from nutriscan.core.hold import display_hint
+
+            logger.warning("Layar lokal tidak aktif (%s). %s", exc, display_hint())
             return
 
         interval = 1.0 / max(0.5, self.refresh_hz)

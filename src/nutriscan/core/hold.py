@@ -12,6 +12,7 @@ import argparse
 import os
 import sys
 from collections.abc import Callable
+from pathlib import Path
 from typing import TextIO
 
 ACTION_CLOSE = "close"
@@ -28,6 +29,33 @@ def gui_display_available(env: dict[str, str] | None = None) -> bool:
     """Return True when an X11/Wayland desktop (misal sesi VNC Raspberry Pi) is reachable."""
     source = os.environ if env is None else env
     return bool(source.get("DISPLAY") or source.get("WAYLAND_DISPLAY"))
+
+
+def running_x_displays(socket_dir: str = "/tmp/.X11-unix") -> list[str]:
+    """List X displays that exist on this machine, e.g. ``[':0']``.
+
+    Berguna saat shell SSH tidak punya DISPLAY padahal desktop (VNC) sedang jalan:
+    soket X-nya tetap ada, jadi kita bisa menyarankan nomor yang benar.
+    """
+    try:
+        names = [entry.name for entry in Path(socket_dir).iterdir()]
+    except OSError:
+        return []
+    return sorted(f":{n[1:]}" for n in names if n.startswith("X") and n[1:].isdigit())
+
+
+def display_hint(env: dict[str, str] | None = None) -> str:
+    """One actionable line telling the operator how to get a window on screen."""
+    found = running_x_displays()
+    if found:
+        return (
+            f"Desktop terdeteksi di {', '.join(found)} tetapi shell ini tidak menyetelnya. "
+            f"Jalankan ulang dengan: DISPLAY={found[0]} <perintah>"
+        )
+    return (
+        "Tidak ada desktop berjalan. Mulai desktop di panel SPI dengan "
+        "'export FRAMEBUFFER=/dev/fb1 && startx', atau buka terminal di dalam sesi VNC."
+    )
 
 
 def is_interactive_tty(stdin: TextIO | None = None, stdout: TextIO | None = None) -> bool:
