@@ -1,0 +1,364 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 1490" width="1700" height="1490" font-family="DejaVu Sans, Inter, Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1700" height="1490" fill="#ffffff"/>
+<defs><linearGradient id="pcb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#166534"/><stop offset="1" stop-color="#14532d"/></linearGradient></defs>
+<text x="850" y="46" text-anchor="middle" font-size="27" font-weight="700" fill="#111827">Skematik Perkabelan NutriScan MBG - Raspberry Pi 4 Model B</text>
+<text x="850" y="76" text-anchor="middle" font-size="15" fill="#6b7280">Camera Module 3 (CSI) &#183; Display 3.5 inci XPT2046 (kabel jumper) &#183; Load Cell + HX711 &#183; Kipas heatsink (pin 4 &amp; 6) &#183; Tombol GPIO26</text>
+<rect x="650" y="130" width="340" height="880" rx="22" fill="url(#pcb)"/>
+<text x="820" y="162" text-anchor="middle" font-size="16" font-weight="700" fill="#dcfce7">Raspberry Pi 4 Model B</text>
+<circle cx="672" cy="152" r="8" fill="#f1f5f9" opacity="0.5"/>
+<circle cx="968" cy="152" r="8" fill="#f1f5f9" opacity="0.5"/>
+<circle cx="672" cy="988" r="8" fill="#f1f5f9" opacity="0.5"/>
+<circle cx="968" cy="988" r="8" fill="#f1f5f9" opacity="0.5"/>
+<rect x="639" y="330" width="24" height="90" rx="4" fill="#0f172a"/>
+<text x="628" y="330" text-anchor="end" font-size="12.5" font-weight="700" fill="#0f172a">PORT CSI</text>
+<text x="628" y="347" text-anchor="end" font-size="11" fill="#6b7280">(bukan port DISPLAY)</text>
+<rect x="728" y="223" width="178" height="719" rx="10" fill="#18181b"/>
+<text x="762" y="207" text-anchor="middle" font-size="12" font-weight="700" fill="#4b5563">GANJIL</text>
+<text x="872" y="207" text-anchor="middle" font-size="12" font-weight="700" fill="#4b5563">GENAP</text>
+<rect x="744" y="237" width="36" height="26" rx="6" fill="#bfdbfe" stroke="#60a5fa" stroke-width="1.4"/>
+<text x="762" y="255" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">1</text>
+<rect x="854" y="237" width="36" height="26" rx="6" fill="#bfdbfe" stroke="#60a5fa" stroke-width="1.4"/>
+<text x="872" y="255" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">2</text>
+<rect x="744" y="272" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="290" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">3</text>
+<rect x="854" y="272" width="36" height="26" rx="6" fill="#ef4444" stroke="#ffffff" stroke-width="2.5"/>
+<text x="872" y="290" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">4</text>
+<rect x="744" y="307" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="325" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">5</text>
+<rect x="854" y="307" width="36" height="26" rx="6" fill="#111827" stroke="#ffffff" stroke-width="2.5"/>
+<text x="872" y="325" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">6</text>
+<rect x="744" y="342" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="360" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">7</text>
+<rect x="854" y="342" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="360" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">8</text>
+<rect x="744" y="377" width="36" height="26" rx="6" fill="#bfdbfe" stroke="#60a5fa" stroke-width="1.4"/>
+<text x="762" y="395" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">9</text>
+<rect x="854" y="377" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="395" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">10</text>
+<rect x="744" y="412" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="762" y="430" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">11</text>
+<rect x="854" y="412" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="430" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">12</text>
+<rect x="744" y="447" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="465" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">13</text>
+<rect x="854" y="447" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="465" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">14</text>
+<rect x="744" y="482" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="500" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">15</text>
+<rect x="854" y="482" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="500" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">16</text>
+<rect x="744" y="517" width="36" height="26" rx="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2.5"/>
+<text x="762" y="535" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">17</text>
+<rect x="854" y="517" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="872" y="535" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">18</text>
+<rect x="744" y="552" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="762" y="570" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">19</text>
+<rect x="854" y="552" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="570" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">20</text>
+<rect x="744" y="587" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="762" y="605" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">21</text>
+<rect x="854" y="587" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="872" y="605" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">22</text>
+<rect x="744" y="622" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="762" y="640" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">23</text>
+<rect x="854" y="622" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="872" y="640" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">24</text>
+<rect x="744" y="657" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="675" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">25</text>
+<rect x="854" y="657" width="36" height="26" rx="6" fill="#3b82f6" stroke="#ffffff" stroke-width="1.4"/>
+<text x="872" y="675" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">26</text>
+<rect x="744" y="692" width="36" height="26" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 3"/>
+<text x="762" y="710" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">27</text>
+<rect x="854" y="692" width="36" height="26" rx="6" fill="#fee2e2" stroke="#dc2626" stroke-width="1.4" stroke-dasharray="3 3"/>
+<text x="872" y="710" text-anchor="middle" font-size="13" font-weight="700" fill="#991b1b">28</text>
+<rect x="744" y="727" width="36" height="26" rx="6" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+<text x="762" y="745" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">29</text>
+<rect x="854" y="727" width="36" height="26" rx="6" fill="#111827" stroke="#ffffff" stroke-width="2.5"/>
+<text x="872" y="745" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">30</text>
+<rect x="744" y="762" width="36" height="26" rx="6" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5"/>
+<text x="762" y="780" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">31</text>
+<rect x="854" y="762" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="780" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">32</text>
+<rect x="744" y="797" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="815" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">33</text>
+<rect x="854" y="797" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="815" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">34</text>
+<rect x="744" y="832" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="762" y="850" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">35</text>
+<rect x="854" y="832" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="850" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">36</text>
+<rect x="744" y="867" width="36" height="26" rx="6" fill="#059669" stroke="#ffffff" stroke-width="2.5"/>
+<text x="762" y="885" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">37</text>
+<rect x="854" y="867" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="885" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">38</text>
+<rect x="744" y="902" width="36" height="26" rx="6" fill="#111827" stroke="#ffffff" stroke-width="2.5"/>
+<text x="762" y="920" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">39</text>
+<rect x="854" y="902" width="36" height="26" rx="6" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.4"/>
+<text x="872" y="920" text-anchor="middle" font-size="13" font-weight="700" fill="#374151">40</text>
+<text x="817" y="966" text-anchor="middle" font-size="12.5" font-weight="700" fill="#dcfce7">HEADER 40-PIN</text>
+<rect x="70" y="150" width="300" height="118" rx="12" fill="#f0fdf4" stroke="#16a34a" stroke-width="2.5"/>
+<text x="220" y="177" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Camera Module 3</text>
+<text x="220" y="200" text-anchor="middle" font-size="12.5" fill="#374151">Sensor IMX708 &#183; autofokus</text>
+<text x="220" y="218" text-anchor="middle" font-size="12.5" fill="#374151">TIDAK memakai GPIO sama sekali</text>
+<rect x="298" y="362" width="72" height="26" rx="4" fill="#0f172a"/>
+<text x="334" y="380" text-anchor="middle" font-size="11" fill="#e2e8f0">konektor</text>
+<polyline points="220,268 220,375 298,375" fill="none" stroke="#64748b" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M370,375 L639,375" stroke="#94a3b8" stroke-width="18" stroke-linecap="round"/>
+<path d="M370,375 L639,375" stroke="#cbd5e1" stroke-width="11" stroke-linecap="round"/>
+<rect x="347.95" y="338" width="140.1" height="21" rx="5" fill="#ffffff" stroke="#475569" stroke-width="1.4" opacity="0.97"/>
+<text x="418" y="353" text-anchor="middle" font-size="12.5" font-weight="700" fill="#475569">Flex CSI-2 15-pin</text>
+<text x="470" y="412" text-anchor="middle" font-size="11.5" fill="#6b7280">kontak emas menghadap port HDMI</text>
+<rect x="1090" y="150" width="570" height="530" rx="12" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.5"/>
+<text x="1375" y="180" text-anchor="middle" font-size="17" font-weight="700" fill="#111827">Display 3.5 inci RPi (ILI9486 + XPT2046)</text>
+<text x="1375" y="202" text-anchor="middle" font-size="12.5" fill="#374151">Konektor female 26-pin &#183; 11 lubang dipasangi kabel jumper</text>
+<rect x="1133" y="225" width="109" height="350" rx="8" fill="#18181b"/>
+<rect x="1145" y="235" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1160" y="249" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">1</text>
+<line x1="1145" y1="244" x2="1133" y2="244" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1133" cy="244" r="3.4" fill="#3b82f6"/>
+<rect x="1200" y="235" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1215" y="249" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">2</text>
+<line x1="1200" y1="244" x2="1190" y2="244" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1190" cy="244" r="3.4" fill="#3b82f6"/>
+<rect x="1145" y="261" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="275" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">3</text>
+<rect x="1200" y="261" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="275" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">4</text>
+<rect x="1145" y="287" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">5</text>
+<rect x="1200" y="287" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="301" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">6</text>
+<rect x="1145" y="313" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="327" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">7</text>
+<rect x="1200" y="313" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="327" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">8</text>
+<rect x="1145" y="339" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1160" y="353" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">9</text>
+<line x1="1145" y1="348" x2="1133" y2="348" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1133" cy="348" r="3.4" fill="#3b82f6"/>
+<rect x="1200" y="339" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="353" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">10</text>
+<rect x="1145" y="365" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1160" y="379" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">11</text>
+<line x1="1145" y1="374" x2="1133" y2="374" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1133" cy="374" r="3.4" fill="#3b82f6"/>
+<rect x="1200" y="365" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="379" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">12</text>
+<rect x="1145" y="391" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">13</text>
+<rect x="1200" y="391" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="405" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">14</text>
+<rect x="1145" y="417" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="431" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">15</text>
+<rect x="1200" y="417" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="431" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">16</text>
+<rect x="1145" y="443" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="457" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">17</text>
+<rect x="1200" y="443" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1215" y="457" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">18</text>
+<line x1="1200" y1="452" x2="1190" y2="452" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1190" cy="452" r="3.4" fill="#3b82f6"/>
+<rect x="1145" y="469" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1160" y="483" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">19</text>
+<line x1="1145" y1="478" x2="1133" y2="478" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1133" cy="478" r="3.4" fill="#3b82f6"/>
+<rect x="1200" y="469" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1215" y="483" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">20</text>
+<rect x="1145" y="495" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1160" y="509" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">21</text>
+<line x1="1145" y1="504" x2="1133" y2="504" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1133" cy="504" r="3.4" fill="#3b82f6"/>
+<rect x="1200" y="495" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1215" y="509" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">22</text>
+<line x1="1200" y1="504" x2="1190" y2="504" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1190" cy="504" r="3.4" fill="#3b82f6"/>
+<rect x="1145" y="521" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1160" y="535" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">23</text>
+<line x1="1145" y1="530" x2="1133" y2="530" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1133" cy="530" r="3.4" fill="#3b82f6"/>
+<rect x="1200" y="521" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1215" y="535" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">24</text>
+<line x1="1200" y1="530" x2="1190" y2="530" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1190" cy="530" r="3.4" fill="#3b82f6"/>
+<rect x="1145" y="547" width="30" height="18" rx="4" fill="#9ca3af" stroke="#ffffff" stroke-width="1"/>
+<text x="1160" y="561" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">25</text>
+<rect x="1200" y="547" width="30" height="18" rx="4" fill="#3b82f6" stroke="#ffffff" stroke-width="1.8"/>
+<text x="1215" y="561" text-anchor="middle" font-size="11" font-weight="700" fill="#ffffff">26</text>
+<line x1="1200" y1="556" x2="1190" y2="556" stroke="#3b82f6" stroke-width="3"/>
+<circle cx="1190" cy="556" r="3.4" fill="#3b82f6"/>
+<text x="1187" y="591" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">KONEKTOR DISPLAY</text>
+<text x="1187" y="607" text-anchor="middle" font-size="10.5" fill="#6b7280">cari penanda pin 1 di sablon papan</text>
+<text x="1300" y="242" font-size="11.5" font-weight="700" fill="#1e3a8a">PIN DISPLAY</text>
+<text x="1408" y="242" font-size="11.5" font-weight="700" fill="#1e3a8a">PIN Pi</text>
+<text x="1490" y="242" font-size="11.5" font-weight="700" fill="#1e3a8a">SINYAL</text>
+<line x1="1300" y1="250" x2="1636" y2="250" stroke="#3b82f6" stroke-width="1.4"/>
+<text x="1300" y="272" font-size="12.5" fill="#6b7280">pin 1</text>
+<text x="1408" y="272" font-size="12.5" font-weight="700" fill="#3b82f6">pin 1</text>
+<text x="1490" y="272" font-size="12.5" fill="#374151">3.3V</text>
+<text x="1300" y="296" font-size="12.5" fill="#6b7280">pin 2</text>
+<text x="1408" y="296" font-size="12.5" font-weight="700" fill="#3b82f6">pin 2</text>
+<text x="1490" y="296" font-size="12.5" fill="#374151">5V</text>
+<text x="1300" y="320" font-size="12.5" fill="#6b7280">pin 9</text>
+<text x="1408" y="320" font-size="12.5" font-weight="700" fill="#3b82f6">pin 9</text>
+<text x="1490" y="320" font-size="12.5" fill="#374151">GND</text>
+<text x="1300" y="344" font-size="12.5" fill="#6b7280">pin 11</text>
+<text x="1408" y="344" font-size="12.5" font-weight="700" fill="#3b82f6">pin 11</text>
+<text x="1490" y="344" font-size="12.5" fill="#374151">TP_IRQ</text>
+<text x="1300" y="368" font-size="12.5" fill="#6b7280">pin 18</text>
+<text x="1408" y="368" font-size="12.5" font-weight="700" fill="#3b82f6">pin 18</text>
+<text x="1490" y="368" font-size="12.5" fill="#374151">LCD_RS</text>
+<text x="1300" y="392" font-size="12.5" fill="#6b7280">pin 19</text>
+<text x="1408" y="392" font-size="12.5" font-weight="700" fill="#3b82f6">pin 19</text>
+<text x="1490" y="392" font-size="12.5" fill="#374151">MOSI</text>
+<text x="1300" y="416" font-size="12.5" fill="#6b7280">pin 21</text>
+<text x="1408" y="416" font-size="12.5" font-weight="700" fill="#3b82f6">pin 21</text>
+<text x="1490" y="416" font-size="12.5" fill="#374151">MISO</text>
+<text x="1300" y="440" font-size="12.5" fill="#6b7280">pin 22</text>
+<text x="1408" y="440" font-size="12.5" font-weight="700" fill="#3b82f6">pin 22</text>
+<text x="1490" y="440" font-size="12.5" fill="#374151">RST</text>
+<text x="1300" y="464" font-size="12.5" fill="#6b7280">pin 23</text>
+<text x="1408" y="464" font-size="12.5" font-weight="700" fill="#3b82f6">pin 23</text>
+<text x="1490" y="464" font-size="12.5" fill="#374151">SCLK</text>
+<text x="1300" y="488" font-size="12.5" fill="#6b7280">pin 24</text>
+<text x="1408" y="488" font-size="12.5" font-weight="700" fill="#3b82f6">pin 24</text>
+<text x="1490" y="488" font-size="12.5" fill="#374151">LCD_CS</text>
+<text x="1300" y="512" font-size="12.5" fill="#6b7280">pin 26</text>
+<text x="1408" y="512" font-size="12.5" font-weight="700" fill="#3b82f6">pin 26</text>
+<text x="1490" y="512" font-size="12.5" fill="#374151">TP_CS</text>
+<text x="1300" y="658" font-size="12" font-weight="700" fill="#166534">Pemetaan 1:1 - nomor pin display = nomor pin Pi</text>
+<path d="M1134,230 L1134,570 L1088,206 L1088,176 Z" fill="#3b82f6" opacity="0.20"/>
+<path d="M1134,230 L1134,570 L1088,206 L1088,176 Z" fill="none" stroke="#3b82f6" stroke-width="1.8"/>
+<text x="1096" y="394" font-size="11.5" font-weight="700" fill="#1e3a8a" transform="rotate(-90 1096 394)" text-anchor="middle">11 KABEL KE HEADER Pi</text>
+<polyline points="1090,190 712,190" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="712,190 712,520" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M712,520 A 10 10 0 0 0 712,540" fill="none" stroke="#3b82f6" stroke-width="3.2"/>
+<polyline points="712,540 712,635" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="906,190 906,275" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M906,275 A 10 10 0 0 1 906,295" fill="none" stroke="#3b82f6" stroke-width="3.2"/>
+<polyline points="906,295 906,310" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<path d="M906,310 A 10 10 0 0 1 906,330" fill="none" stroke="#3b82f6" stroke-width="3.2"/>
+<polyline points="906,330 906,670" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="906" cy="190" r="4.5" fill="#3b82f6"/>
+<polyline points="712,250 736,250" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="712,390 736,390" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="712,425 736,425" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="712,565 736,565" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="712,600 736,600" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="712,635 736,635" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="906,250 898,250" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="906,530 898,530" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="906,600 898,600" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="906,635 898,635" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="906,670 898,670" fill="none" stroke="#3b82f6" stroke-width="3.2" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="949.25" y="154" width="125.5" height="21" rx="5" fill="#ffffff" stroke="#3b82f6" stroke-width="1.4" opacity="0.97"/>
+<text x="1012" y="169" text-anchor="middle" font-size="12.5" font-weight="700" fill="#3b82f6">11 kabel jumper</text>
+<rect x="1180" y="690" width="250" height="108" rx="12" fill="#fef2f2" stroke="#ef4444" stroke-width="2.5"/>
+<text x="1305" y="717" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Kipas heatsink</text>
+<text x="1305" y="740" text-anchor="middle" font-size="12.5" fill="#374151">Merah (+) ke pin 4 = 5V</text>
+<text x="1305" y="758" text-anchor="middle" font-size="12.5" fill="#374151">Hitam (-) ke pin 6 = GND</text>
+<polyline points="898,285 1010,285 1010,724 1180,724" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="898,320 1045,320 1045,764 1180,764" fill="none" stroke="#111827" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="917.85" y="250" width="96.3" height="21" rx="5" fill="#ffffff" stroke="#ef4444" stroke-width="1.4" opacity="0.97"/>
+<text x="966" y="265" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ef4444">5V ke pin 4</text>
+<rect x="918.2" y="330" width="103.6" height="21" rx="5" fill="#ffffff" stroke="#111827" stroke-width="1.4" opacity="0.97"/>
+<text x="970" y="345" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111827">GND ke pin 6</text>
+<rect x="230" y="470" width="300" height="150" rx="12" fill="#fff7ed" stroke="#ea580c" stroke-width="2.5"/>
+<text x="380" y="497" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Modul HX711</text>
+<text x="380" y="520" text-anchor="middle" font-size="12.5" fill="#374151">ADC 24-bit untuk load cell</text>
+<circle cx="530" cy="500" r="6" fill="#f59e0b" stroke="#ffffff" stroke-width="2"/>
+<text x="516" y="505" text-anchor="end" font-size="12.5" font-weight="700" fill="#f59e0b">VCC</text>
+<circle cx="530" cy="530" r="6" fill="#111827" stroke="#ffffff" stroke-width="2"/>
+<text x="516" y="535" text-anchor="end" font-size="12.5" font-weight="700" fill="#111827">GND</text>
+<circle cx="530" cy="560" r="6" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+<text x="516" y="565" text-anchor="end" font-size="12.5" font-weight="700" fill="#2563eb">DT</text>
+<circle cx="530" cy="590" r="6" fill="#7c3aed" stroke="#ffffff" stroke-width="2"/>
+<text x="516" y="595" text-anchor="end" font-size="12.5" font-weight="700" fill="#7c3aed">SCK</text>
+<polyline points="530,500 690,500 690,530 736,530" fill="none" stroke="#f59e0b" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="530,560 664,560 664,740 736,740" fill="none" stroke="#2563eb" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="530,590 640,590 640,775 736,775" fill="none" stroke="#7c3aed" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="540.9" y="476" width="118.2" height="21" rx="5" fill="#ffffff" stroke="#f59e0b" stroke-width="1.4" opacity="0.97"/>
+<text x="600" y="491" text-anchor="middle" font-size="12.5" font-weight="700" fill="#f59e0b">3.3V ke pin 17</text>
+<rect x="562.2" y="684" width="103.6" height="21" rx="5" fill="#ffffff" stroke="#2563eb" stroke-width="1.4" opacity="0.97"/>
+<text x="614" y="699" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2563eb">DT ke pin 29</text>
+<rect x="540.55" y="789" width="110.89999999999999" height="21" rx="5" fill="#ffffff" stroke="#7c3aed" stroke-width="1.4" opacity="0.97"/>
+<text x="596" y="804" text-anchor="middle" font-size="12.5" font-weight="700" fill="#7c3aed">SCK ke pin 31</text>
+<polyline points="530,530 566,530 566,1120 960,1120 960,740 898,740" fill="none" stroke="#111827" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="626.25" y="1098" width="271.5" height="21" rx="5" fill="#ffffff" stroke="#111827" stroke-width="1.4" opacity="0.97"/>
+<text x="762" y="1113" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111827">GND memutar ke kolom genap (pin 30)</text>
+<rect x="230" y="720" width="300" height="120" rx="12" fill="#fafafa" stroke="#525252" stroke-width="2.5"/>
+<text x="380" y="747" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Load Cell</text>
+<text x="380" y="770" text-anchor="middle" font-size="12.5" fill="#374151">Sel beban jembatan Wheatstone</text>
+<polyline points="272,720 272,620" fill="none" stroke="#dc2626" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="272" cy="670" r="13" fill="#ffffff" stroke="#dc2626" stroke-width="2.5"/>
+<text x="272" y="675" text-anchor="middle" font-size="12" font-weight="700" fill="#dc2626">E+</text>
+<polyline points="342,720 342,620" fill="none" stroke="#171717" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="342" cy="670" r="13" fill="#ffffff" stroke="#171717" stroke-width="2.5"/>
+<text x="342" y="675" text-anchor="middle" font-size="12" font-weight="700" fill="#171717">E-</text>
+<polyline points="412,720 412,620" fill="none" stroke="#9ca3af" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="412" cy="670" r="13" fill="#ffffff" stroke="#9ca3af" stroke-width="2.5"/>
+<text x="412" y="675" text-anchor="middle" font-size="12" font-weight="700" fill="#9ca3af">A-</text>
+<polyline points="482,720 482,620" fill="none" stroke="#16a34a" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="482" cy="670" r="13" fill="#ffffff" stroke="#16a34a" stroke-width="2.5"/>
+<text x="482" y="675" text-anchor="middle" font-size="12" font-weight="700" fill="#16a34a">A+</text>
+<text x="380" y="866" text-anchor="middle" font-size="12.5" fill="#6b7280">Merah=E+ &#183; Hitam=E- &#183; Putih=A- &#183; Hijau=A+</text>
+<rect x="230" y="900" width="250" height="100" rx="12" fill="#f0fdf4" stroke="#059669" stroke-width="2.5"/>
+<text x="355" y="927" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Tombol fisik</text>
+<text x="355" y="950" text-anchor="middle" font-size="12.5" fill="#374151">Pull-up internal gpiozero</text>
+<polyline points="480,935 600,935 600,880 736,880" fill="none" stroke="#059669" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<polyline points="480,968 624,968 624,915 736,915" fill="none" stroke="#111827" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"/>
+<rect x="473.6" y="878" width="132.8" height="21" rx="5" fill="#ffffff" stroke="#059669" stroke-width="1.4" opacity="0.97"/>
+<text x="540" y="893" text-anchor="middle" font-size="12.5" font-weight="700" fill="#059669">GPIO26 ke pin 37</text>
+<rect x="492.55" y="1002" width="110.89999999999999" height="21" rx="5" fill="#ffffff" stroke="#111827" stroke-width="1.4" opacity="0.97"/>
+<text x="548" y="1017" text-anchor="middle" font-size="12.5" font-weight="700" fill="#111827">GND ke pin 39</text>
+<rect x="558" y="929" width="16" height="12" fill="#ffffff"/>
+<path d="M566,924 A 11 11 0 0 1 566,946" fill="none" stroke="#111827" stroke-width="4.5"/>
+<rect x="558" y="962" width="16" height="12" fill="#ffffff"/>
+<path d="M566,957 A 11 11 0 0 1 566,979" fill="none" stroke="#111827" stroke-width="4.5"/>
+<rect x="1090" y="840" width="480" height="232" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="2.5"/>
+<text x="1330" y="867" text-anchor="middle" font-size="16" font-weight="700" fill="#111827">Keterangan kotak pin</text>
+<rect x="1112" y="877" width="30" height="22" rx="5" fill="#ef4444" stroke="#ffffff" stroke-width="1.6"/>
+<text x="1152" y="894" font-size="12.5" fill="#374151">Dipakai komponen NutriScan (4, 6, 17, 29, 30, 31, 37, 39)</text>
+<rect x="1112" y="906" width="30" height="22" rx="5" fill="#3b82f6" stroke="#ffffff" stroke-width="1.6"/>
+<text x="1152" y="923" font-size="12.5" fill="#374151">Sinyal display - DITOLAK validator (11, 18, 19, 21, 22, 23, 24, 26)</text>
+<rect x="1112" y="935" width="30" height="22" rx="5" fill="#bfdbfe" stroke="#60a5fa" stroke-width="1.6"/>
+<text x="1152" y="952" font-size="12.5" fill="#374151">Daya/GND display (1, 2, 9)</text>
+<rect x="1112" y="964" width="30" height="22" rx="5" fill="#d4d4d8" stroke="#9ca3af" stroke-width="1.6"/>
+<text x="1152" y="981" font-size="12.5" fill="#374151">Bebas dipakai (3, 5, 7, 8, 10, 12-16, 20, 25, 32-36, 38, 40)</text>
+<rect x="1112" y="993" width="30" height="22" rx="5" fill="#fee2e2" stroke="#dc2626" stroke-width="1.6" stroke-dasharray="3 3"/>
+<text x="1152" y="1010" font-size="12.5" fill="#374151">EEPROM HAT - DITOLAK validator (27, 28)</text>
+<rect x="1090" y="1098" width="480" height="150" rx="12" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5"/>
+<path d="M1114,1132 L1128,1110 L1142,1132 Z" fill="#f59e0b"/>
+<text x="1128" y="1130" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">!</text>
+<text x="1154" y="1129" font-size="15.5" font-weight="700" fill="#78350f">Kabel jumper: jaga tetap pendek</text>
+<text x="1114" y="1158" font-size="12.5" fill="#78350f">SPI display berjalan sampai 32 MHz. Kabel jumper panjang atau</text>
+<text x="1114" y="1179" font-size="12.5" fill="#78350f">tidak terpilin membuat layar berkedip, garis acak, atau putih.</text>
+<text x="1114" y="1200" font-size="12.5" fill="#78350f">Pakai kabel &lt;20 cm. Bila tetap tidak stabil, turunkan speed SPI</text>
+<text x="1114" y="1221" font-size="12.5" fill="#78350f">pada overlay display.</text>
+<rect x="70" y="1056" width="480" height="124" rx="12" fill="#fef2f2" stroke="#dc2626" stroke-width="2.5"/>
+<path d="M94,1090 L108,1068 L122,1090 Z" fill="#dc2626"/>
+<text x="108" y="1088" text-anchor="middle" font-size="14" font-weight="700" fill="#ffffff">!</text>
+<text x="134" y="1087" font-size="15.5" font-weight="700" fill="#7f1d1d">HX711 WAJIB 3.3V - JANGAN 5V</text>
+<text x="94" y="1116" font-size="12.5" fill="#7f1d1d">GPIO Raspberry Pi tidak toleran 5V. Memberi VCC dari pin 5V</text>
+<text x="94" y="1137" font-size="12.5" fill="#7f1d1d">membuat jalur DT mengirim 5V ke GPIO5 dan merusak SoC</text>
+<text x="94" y="1158" font-size="12.5" fill="#7f1d1d">secara permanen.</text>
+<rect x="70" y="1290" width="1560" height="166" rx="12" fill="#f9fafb" stroke="#d1d5db" stroke-width="2"/>
+<text x="96" y="1318" font-size="14" font-weight="700" fill="#111827">Legenda kabel</text>
+<line x1="96" y1="1346" x2="136" y2="1346" stroke="#f59e0b" stroke-width="5" stroke-linecap="round"/>
+<text x="148" y="1351" font-size="13" fill="#374151">3.3V (daya HX711)</text>
+<line x1="481" y1="1346" x2="521" y2="1346" stroke="#ef4444" stroke-width="5" stroke-linecap="round"/>
+<text x="533" y="1351" font-size="13" fill="#374151">5V (daya kipas)</text>
+<line x1="866" y1="1346" x2="906" y2="1346" stroke="#111827" stroke-width="5" stroke-linecap="round"/>
+<text x="918" y="1351" font-size="13" fill="#374151">GND (nol bersama)</text>
+<line x1="1251" y1="1346" x2="1291" y2="1346" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+<text x="1303" y="1351" font-size="13" fill="#374151">DT / data HX711</text>
+<line x1="96" y1="1374" x2="136" y2="1374" stroke="#7c3aed" stroke-width="5" stroke-linecap="round"/>
+<text x="148" y="1379" font-size="13" fill="#374151">SCK / clock HX711</text>
+<line x1="481" y1="1374" x2="521" y2="1374" stroke="#059669" stroke-width="5" stroke-linecap="round"/>
+<text x="533" y="1379" font-size="13" fill="#374151">Sinyal tombol</text>
+<line x1="866" y1="1374" x2="906" y2="1374" stroke="#3b82f6" stroke-width="5" stroke-linecap="round"/>
+<text x="918" y="1379" font-size="13" fill="#374151">Kabel jumper display</text>
+<line x1="1251" y1="1374" x2="1291" y2="1374" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+<text x="1303" y="1379" font-size="13" fill="#374151">Flex CSI kamera</text>
+<text x="96" y="1409" font-size="12.5" font-weight="700" fill="#166534">Display disambung kabel jumper, bukan ditancapkan: TIDAK perlu stacking header, dan pin 1-26 tetap bisa diakses.</text>
+<text x="96" y="1435" font-size="12.5" font-weight="700" fill="#374151">Alokasi pin ini divalidasi otomatis: load_config() menolak pin sinyal display (GPIO 7-11, 17, 24, 25) dan EEPROM HAT (GPIO 0, 1).</text>
+</svg>
