@@ -258,25 +258,60 @@ Papan menyediakan beberapa titik untuk rel yang sama. Cukup sambungkan satu, sis
 > [!WARNING]
 > **Kabel jumper harus pendek.** Bus SPI display berjalan sampai 32 MHz. Kabel panjang atau tidak tertata membuat layar berkedip, menampilkan garis acak, atau putih polos. Pakai kabel **di bawah 20 cm**, dan satukan jalur `MOSI`, `SCLK`, `MISO` berdekatan dengan kabel GND. Bila masih tidak stabil, turunkan kecepatan SPI lewat parameter `speed` pada overlay display.
 
-Aktifkan di `/boot/firmware/config.txt`:
+> [!CAUTION]
+> **Overlay `waveshare35a` dapat mematikan desktop, VNC, dan kamera.** Driver fbtft itu menuntut `dtoverlay=vc4-kms-v3d` dinonaktifkan, padahal:
+> - Kompositor desktop Bookworm (wayfire/labwc) **butuh** KMS — tanpanya tidak ada sesi Wayland, sehingga **VNC gagal terhubung**.
+> - **Camera Module 3 juga butuh KMS** lewat `libcamera`.
+>
+> Untuk proyek ini — yang memakai kamera *dan* VNC — jangan tempuh jalur itu. Pakai **fbcp** (§di bawah).
+
+#### Jalur yang dipakai proyek ini: fbcp (KMS tetap hidup)
+
+Biarkan desktop berjalan normal di KMS, lalu salin isinya ke panel SPI. Kamera, VNC, dan layar sama-sama hidup.
+
+Di `/boot/firmware/config.txt`, **pertahankan** baris KMS dan tambahkan SPI saja:
 
 ```ini
 dtparam=spi=on
-dtoverlay=waveshare35a
+dtoverlay=vc4-kms-v3d
+max_framebuffers=2
 ```
 
-Ganti `waveshare35a` sesuai varian papan Anda (lihat tabel overlay di bawah).
+Pasang panel sebagai framebuffer kedua tanpa mematikan KMS, lalu bangun fbcp:
+
+```bash
+sudo apt-get install -y cmake git
+git clone https://github.com/tasanakorn/rpi-fbcp && cd rpi-fbcp && mkdir -p build && cd build
+cmake .. && make && sudo install fbcp /usr/local/bin/fbcp
+```
+
+Jalankan otomatis saat boot (`/etc/rc.local` sebelum `exit 0`, atau unit systemd sendiri):
+
+```bash
+fbcp &
+```
+
+#### Jika Anda terlanjur memakai overlay fbtft dan VNC mati
+
+Kembalikan dulu agar desktop hidup lagi:
+
+```bash
+sudo nano /boot/firmware/config.txt
+```
+
+Beri tanda `#` pada baris `dtoverlay=waveshare35a` (atau varian lain), pastikan `dtoverlay=vc4-kms-v3d` **tidak** dikomentari, lalu `sudo reboot`.
+
+> [!NOTE]
+> Tabel overlay di bawah tetap dicantumkan sebagai rujukan varian papan, tetapi hanya relevan bila Anda menjalankan panel **tanpa** desktop dan **tanpa** kamera.
 
 #### Menampilkan UI NutriScan di layar ini
 
-Overlay di atas membuat panel muncul sebagai framebuffer kedua (`/dev/fb1`), sedangkan desktop secara bawaan berjalan di `/dev/fb0` (HDMI). Arahkan desktop ke panel SPI dengan menambahkan ini ke `~/.bash_profile`:
+Dengan fbcp berjalan, desktop tampil di panel SPI sekaligus tetap ada di `/dev/fb0`, sehingga VNC dan kamera tidak terganggu. Aplikasi menggambar UI operatornya ke desktop itu.
 
-```bash
-export FRAMEBUFFER=/dev/fb1
-startx 2> /tmp/xorg_errors
-```
+> [!WARNING]
+> Jangan taruh `startx` di `~/.bash_profile`. Berkas itu dieksekusi **setiap login termasuk SSH**, sehingga sesi SSH ikut mencoba menjalankan X dan bisa menggantung. Biarkan desktop dimulai oleh display manager seperti biasa.
 
-Setelah desktop tampil di panel, aplikasi akan menggambar UI operatornya ke sana. Uji dulu tanpa hardware apa pun:
+Uji dulu tanpa hardware apa pun:
 
 ```bash
 make test-display

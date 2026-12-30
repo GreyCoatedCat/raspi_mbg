@@ -267,3 +267,59 @@ def test_format_report_keeps_columns_aligned_with_manual_status():
     rows = [ln for ln in format_report(rep).splitlines() if ln.startswith("[")]
 
     assert len({ln.index("]") for ln in rows}) == 1
+
+
+def test_check_desktop_session_covers_x_wayland_and_none():
+    from nutriscan.core.sanity import check_desktop_session
+
+    assert check_desktop_session([":0"], []).status == PASS
+
+    # Wayland saja bukan kegagalan kabel, tapi UI tetap tidak muncul tanpa XWayland.
+    only_wayland = check_desktop_session([], ["wayland-0"])
+    assert only_wayland.status == WARN
+    assert "XWayland" in only_wayland.detail
+
+    nothing = check_desktop_session([], [])
+    assert nothing.status == WARN
+    assert "tidak akan tampil" in nothing.detail
+
+
+def test_desktop_session_never_fails_the_wiring_check():
+    # Tidak adanya desktop bukan masalah perkabelan, jadi exit code harus tetap 0.
+    from nutriscan.core.sanity import SanityReport, check_desktop_session
+
+    rep = SanityReport()
+    rep.add(check_desktop_session([], []))
+
+    assert rep.exit_code == 0
+
+
+def test_check_kms_overlay_detects_the_disabled_line():
+    from nutriscan.core.sanity import check_kms_overlay
+
+    # Persis kasus nyata: baris KMS dikomentari prosedur Waveshare, fbtft aktif.
+    broken = check_kms_overlay(
+        "dtparam=spi=on\n#dtoverlay=vc4-kms-v3d\ndtoverlay=waveshare35a\nmax_framebuffers=2\n"
+    )
+    assert broken.status == FAIL
+    assert "VNC" in broken.detail or "desktop" in broken.detail
+    assert "fbcp" in broken.remedy
+
+
+def test_check_kms_overlay_passes_on_a_healthy_config():
+    from nutriscan.core.sanity import check_kms_overlay
+
+    assert check_kms_overlay("dtparam=spi=on\ndtoverlay=vc4-kms-v3d\n").status == PASS
+
+
+def test_check_kms_overlay_warns_when_both_drivers_are_active():
+    from nutriscan.core.sanity import check_kms_overlay
+
+    both = check_kms_overlay("dtoverlay=vc4-kms-v3d\ndtoverlay=waveshare35a\n")
+    assert both.status == WARN
+
+
+def test_check_kms_overlay_skips_when_config_is_unreadable():
+    from nutriscan.core.sanity import check_kms_overlay
+
+    assert check_kms_overlay(None).status == SKIP

@@ -44,17 +44,51 @@ def running_x_displays(socket_dir: str = "/tmp/.X11-unix") -> list[str]:
     return sorted(f":{n[1:]}" for n in names if n.startswith("X") and n[1:].isdigit())
 
 
+def running_wayland_displays(runtime_dir: str | None = None) -> list[str]:
+    """List Wayland sockets for this user, e.g. ``['wayland-0']``.
+
+    Raspberry Pi OS Bookworm memakai Wayland secara bawaan, jadi memeriksa
+    /tmp/.X11-unix saja akan salah menyimpulkan 'tidak ada desktop'.
+    """
+    base = runtime_dir or os.environ.get("XDG_RUNTIME_DIR") or f"/run/user/{os.getuid()}"
+    try:
+        names = [entry.name for entry in Path(base).iterdir()]
+    except OSError:
+        return []
+    return sorted(n for n in names if n.startswith("wayland-") and not n.endswith(".lock"))
+
+
+def spi_panel_present(fb_path: str = "/dev/fb1") -> bool:
+    """True when the display overlay has created the second framebuffer."""
+    return Path(fb_path).exists()
+
+
 def display_hint(env: dict[str, str] | None = None) -> str:
     """One actionable line telling the operator how to get a window on screen."""
-    found = running_x_displays()
-    if found:
+    x_found = running_x_displays()
+    wl_found = running_wayland_displays()
+    panel = "" if spi_panel_present() else (
+        " Catatan: /dev/fb1 belum ada, jadi overlay display juga belum dimuat "
+        "(cek dtoverlay di /boot/firmware/config.txt)."
+    )
+
+    if x_found:
         return (
-            f"Desktop terdeteksi di {', '.join(found)} tetapi shell ini tidak menyetelnya. "
-            f"Jalankan ulang dengan: DISPLAY={found[0]} <perintah>"
+            f"Desktop X terdeteksi di {', '.join(x_found)} tetapi shell ini tidak "
+            f"menyetelnya. Jalankan ulang dengan: DISPLAY={x_found[0]} <perintah>{panel}"
+        )
+    if wl_found:
+        # Tk tidak bisa langsung ke Wayland; ia butuh XWayland yang menyediakan DISPLAY.
+        return (
+            f"Sesi Wayland terdeteksi ({', '.join(wl_found)}) tetapi tidak ada soket X. "
+            "Tk memerlukan XWayland. Pasang dengan 'sudo apt install xwayland', atau "
+            "jalankan dari terminal di dalam desktop itu." + panel
         )
     return (
-        "Tidak ada desktop berjalan. Mulai desktop di panel SPI dengan "
-        "'export FRAMEBUFFER=/dev/fb1 && startx', atau buka terminal di dalam sesi VNC."
+        "Tidak ada desktop berjalan (tidak ada soket X maupun Wayland untuk user ini). "
+        "Bila VNC Anda menampilkan desktop milik user lain, jalankan perintah ini sebagai "
+        "user tersebut. Untuk memulai desktop di panel SPI: "
+        "'export FRAMEBUFFER=/dev/fb1 && startx'." + panel
     )
 
 

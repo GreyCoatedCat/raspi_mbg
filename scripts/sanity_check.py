@@ -33,8 +33,11 @@ apply_arm_runtime_guards(enable_gui=False)
 from nutriscan.core.config import load_config, with_mock_overrides  # noqa: E402
 from nutriscan.core.hold import (  # noqa: E402
     add_hold_arguments,
+    display_hint,
     format_summary_banner,
     run_with_hold,
+    running_wayland_displays,
+    running_x_displays,
 )
 from nutriscan.core.logger import configure_logging  # noqa: E402
 from nutriscan.core.sanity import (  # noqa: E402
@@ -44,10 +47,12 @@ from nutriscan.core.sanity import (  # noqa: E402
     check_button_pin_conflict,
     check_camera_detected,
     check_camera_frame,
+    check_desktop_session,
     check_display_framebuffer,
     check_fan,
     check_hx711_link,
     check_hx711_not_stuck,
+    check_kms_overlay,
     check_loadcell_bridge,
     check_loadcell_responds,
     check_power,
@@ -86,6 +91,15 @@ def probe_framebuffers() -> list[str]:
     if not dev.is_dir():
         return []
     return sorted(p.name for p in dev.glob("fb*") if p.name[2:].isdigit())
+
+
+def probe_boot_config() -> str | None:
+    for candidate in ("/boot/firmware/config.txt", "/boot/config.txt"):
+        try:
+            return Path(candidate).read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+    return None
 
 
 def probe_input_devices() -> str | None:
@@ -264,8 +278,12 @@ def run_sanity_check(args, output_fn=print, input_fn=input) -> SanityReport:
     report.add(check_spi_bus(probe_spidev_present()))
 
     output_fn("[3/7] Display 3.5 inci (pin 1-26)...")
+    report.add(check_kms_overlay(probe_boot_config()))
     report.add(check_display_framebuffer(probe_framebuffers()))
     report.add(check_touch_controller(probe_input_devices()))
+    report.add(
+        check_desktop_session(running_x_displays(), running_wayland_displays(), display_hint())
+    )
 
     output_fn("[4/7] Camera Module 3 (flex CSI)...")
     count, stddev, cam_err = probe_camera(cfg)

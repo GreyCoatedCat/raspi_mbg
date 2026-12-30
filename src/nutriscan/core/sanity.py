@@ -184,6 +184,65 @@ def check_touch_controller(input_devices: str | None) -> CheckResult:
     )
 
 
+def check_kms_overlay(config_txt: str | None) -> CheckResult:
+    """Missing vc4-kms-v3d kills the desktop (so VNC) and libcamera (so the camera).
+
+    Prosedur driver fbtft Waveshare mengomentari baris itu. Gejalanya khas:
+    SSH tetap jalan, VNC mati, kamera tidak terdeteksi.
+    """
+    pins = "/boot/firmware/config.txt"
+    if config_txt is None:
+        return CheckResult("Driver KMS", pins, SKIP, "config.txt tidak terbaca")
+
+    active = [
+        ln.strip()
+        for ln in config_txt.splitlines()
+        if ln.strip() and not ln.strip().startswith("#")
+    ]
+    has_kms = any("vc4-kms-v3d" in ln or "vc4-fkms-v3d" in ln for ln in active)
+    has_fbtft = any("dtoverlay=waveshare3" in ln or "dtoverlay=tft" in ln for ln in active)
+
+    if has_kms:
+        detail = "dtoverlay=vc4-kms-v3d aktif"
+        if has_fbtft:
+            return CheckResult(
+                "Driver KMS", pins, WARN,
+                f"{detail}, tetapi overlay fbtft juga aktif",
+                "Keduanya bisa berebut. Bila layar/VNC bermasalah, pakai fbcp "
+                "dan nonaktifkan overlay fbtft.",
+            )
+        return CheckResult("Driver KMS", pins, PASS, detail)
+
+    return CheckResult(
+        "Driver KMS", pins, FAIL,
+        "dtoverlay=vc4-kms-v3d TIDAK aktif - desktop/VNC dan kamera akan gagal",
+        "Aktifkan kembali baris itu di /boot/firmware/config.txt, komentari overlay "
+        "fbtft, lalu reboot. Tampilkan panel lewat fbcp (lihat docs/HARDWARE.md 5.3).",
+    )
+
+
+def check_desktop_session(
+    x_displays: list[str], wayland_displays: list[str], hint: str = ""
+) -> CheckResult:
+    """The panel can be wired perfectly and still show nothing without a desktop."""
+    pins = "UI operator"
+    if x_displays:
+        return CheckResult(
+            "Sesi desktop", pins, PASS, f"Soket X tersedia: {', '.join(x_displays)}"
+        )
+    if wayland_displays:
+        return CheckResult(
+            "Sesi desktop", pins, WARN,
+            f"Hanya sesi Wayland ({', '.join(wayland_displays)}); Tk perlu XWayland",
+            hint or "Pasang xwayland, atau jalankan dari terminal di dalam desktop.",
+        )
+    return CheckResult(
+        "Sesi desktop", pins, WARN,
+        "Tidak ada sesi desktop; UI operator tidak akan tampil di panel",
+        hint or "Mulai desktop di panel: export FRAMEBUFFER=/dev/fb1 && startx",
+    )
+
+
 # -------------------------------------------------------------------------- kamera
 
 
