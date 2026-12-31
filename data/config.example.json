@@ -116,6 +116,8 @@
     "width": 480,
     "height": 320,
     "fullscreen": true,
-    "refresh_hz": 4.0
+    "refresh_hz": 4.0,
+    "debug": false,
+    "debug_preview_hz": 2.0
   }
 }

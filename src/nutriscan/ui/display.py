@@ -19,7 +19,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 from nutriscan.core.state_machine import ScanState, StateSnapshot
@@ -42,6 +42,16 @@ MAX_LINES = 4
 
 
 @dataclass(frozen=True)
+class PreviewFrame:
+    """One camera image offered to the debug screen, with its provenance."""
+
+    image_bgr: Any = field(repr=False, compare=False)
+    label: str = "LIVE"
+    age_s: float | None = None
+    source: str = ""
+
+
+@dataclass(frozen=True)
 class DisplayFrame:
     """Everything the renderer needs for one screen refresh."""
 
@@ -53,6 +63,13 @@ class DisplayFrame:
     lines: tuple[str, ...] = ()
     footer: str = ""
     is_error: bool = False
+    debug: bool = False
+    debug_lines: tuple[str, ...] = ()
+    preview_label: str = ""
+    preview_note: str = ""
+    # Array BGR kamera. Dikecualikan dari perbandingan: numpy tidak punya __eq__
+    # bernilai bool, jadi DisplayFrame tetap bisa dibandingkan di dalam test.
+    preview: Any = field(default=None, repr=False, compare=False)
 
 
 def _fmt_weight(grams: float | None) -> str:
@@ -97,15 +114,69 @@ def _calories(payload: dict[str, Any] | None) -> str | None:
     return None if kcal is None else f"{float(kcal):.0f} kkal"
 
 
+def _frame_shape_text(image: Any) -> str:
+    """Describe a camera frame as 'WxH' without importing numpy for a shape read."""
+    shape = getattr(image, "shape", None)
+    if not shape or len(shape) < 2:
+        return "?"
+    return f"{int(shape[1])}x{int(shape[0])}"
+
+
+def debug_status_lines(
+    snapshot: StateSnapshot,
+    preview: PreviewFrame | None = None,
+    notes: tuple[str, ...] = (),
+) -> tuple[str, ...]:
+    """Build the diagnostic strip shown under the camera window in debug mode."""
+    locked = "-" if snapshot.locked_weight_g is None else f"{snapshot.locked_weight_g:.1f} g"
+    lines = [
+        f"state={snapshot.state.name}  berat={snapshot.current_weight_g:.1f} g  "
+        f"kunci={locked}  stabil={snapshot.stable_elapsed_s:.1f}s"
+    ]
+    if preview is None:
+        lines.append("kamera: belum ada frame")
+    else:
+        detail = f"kamera: {preview.label} {_frame_shape_text(preview.image_bgr)}"
+        if preview.age_s is not None:
+            detail += f"  usia {preview.age_s:.1f}s"
+        if preview.source:
+            detail += f"  [{preview.source}]"
+        lines.append(detail)
+    lines.extend(notes)
+    return tuple(lines[:3])
+
+
 def build_display_frame(
     snapshot: StateSnapshot,
     device_name: str = "NutriScan MBG",
     trigger_threshold_g: float = 30.0,
+    *,
+    debug: bool = False,
+    preview: PreviewFrame | None = None,
+    debug_notes: tuple[str, ...] = (),
+    preview_note: str = "",
 ) -> DisplayFrame:
-    """Turn one state snapshot into the text that belongs on the 3.5 inch panel."""
+    """Turn one state snapshot into the text that belongs on the 3.5 inch panel.
+
+    Dengan ``debug=True`` frame yang dihasilkan membawa gambar kamera terakhir
+    beserta baris diagnostik; komposisi teksnya tetap sama, hanya tata letak
+    penggambarnya yang berbeda.
+    """
+    def _with_debug(frame: DisplayFrame) -> DisplayFrame:
+        if not debug:
+            return frame
+        return replace(
+            frame,
+            debug=True,
+            debug_lines=debug_status_lines(snapshot, preview, debug_notes),
+            preview=None if preview is None else preview.image_bgr,
+            preview_label=preview.label if preview is not None else "",
+            preview_note=preview_note,
+        )
+
     if snapshot.last_error:
         label, accent, on_accent = ERROR_STYLE
-        return DisplayFrame(
+        return _with_debug(DisplayFrame(
             state_label=label,
             accent=accent,
             on_accent=on_accent,
@@ -114,7 +185,7 @@ def build_display_frame(
             lines=(snapshot.last_error[:46],),
             footer=device_name,
             is_error=True,
-        )
+        ))
 
     label, accent, on_accent = STATE_STYLE.get(snapshot.state, STATE_STYLE[ScanState.IDLE])
     weight = _fmt_weight(snapshot.current_weight_g)
@@ -151,7 +222,7 @@ def build_display_frame(
         lines = lines[: MAX_LINES - 1]
         lines.append("! Piring tampak tertutup sebagian")
 
-    return DisplayFrame(
+    return _with_debug(DisplayFrame(
         state_label=label,
         accent=accent,
         on_accent=on_accent,
@@ -159,7 +230,7 @@ def build_display_frame(
         headline=headline,
         lines=tuple(lines[:MAX_LINES]),
         footer=footer,
-    )
+    ))
 
 
 class TkDisplayRenderer:
@@ -189,14 +260,44 @@ class TkDisplayRenderer:
             self._root, width=width, height=height, bg="#0f172a", highlightthickness=0
         )
         self._canvas.pack(fill="both", expand=True)
+        self._photo: Any = None
+        self._imagetk_warned = False
 
     @property
     def closed(self) -> bool:
         return self._closed
 
+    def _draw_image(self, frame: DisplayFrame) -> bool:
+        """Blit a painter-rendered image; False when ImageTk is unavailable."""
+        try:
+            from PIL import ImageTk
+
+            from nutriscan.ui.painter import render_frame_image
+        except ImportError as exc:
+            if not self._imagetk_warned:
+                logger.warning(
+                    "Mode debug butuh Pillow + ImageTk (%s). Pasang "
+                    "'sudo apt install python3-pil.imagetk', atau pakai backend framebuffer. "
+                    "Sementara ini layar debug digambar tanpa gambar kamera.",
+                    exc,
+                )
+                self._imagetk_warned = True
+            return False
+
+        img = render_frame_image(frame, self._w, self._h)
+        # Referensi harus dipegang: Tk tidak memiliki PhotoImage-nya sendiri.
+        self._photo = ImageTk.PhotoImage(img)
+        self._canvas.delete("all")
+        self._canvas.create_image(0, 0, anchor="nw", image=self._photo)
+        self._root.update_idletasks()
+        self._root.update()
+        return True
+
     def draw(self, frame: DisplayFrame) -> None:
         """Repaint the whole panel; cheap enough at a few frames per second."""
         if self._closed:
+            return
+        if frame.debug and self._draw_image(frame):
             return
         c, w, h = self._canvas, self._w, self._h
         c.delete("all")
@@ -226,6 +327,12 @@ class TkDisplayRenderer:
             )
             y += 20
 
+        for note in frame.debug_lines:
+            c.create_text(
+                18, y, anchor="w", text=note, fill="#94a3b8", font=("DejaVu Sans", 9)
+            )
+            y += 16
+
         foot_h = int(h * 0.11)
         c.create_rectangle(0, h - foot_h, w, h, fill="#1e293b", outline="")
         c.create_text(
@@ -254,6 +361,9 @@ class LocalDisplay:
     height: int = PANEL_H
     fullscreen: bool = True
     refresh_hz: float = 4.0
+    debug: bool = False
+    preview_fn: Callable[[], PreviewFrame | None] | None = None
+    debug_notes_fn: Callable[[], tuple[str, ...]] | None = None
     renderer_factory: Callable[[], Any] | None = None
     sleeper: Callable[[float], None] = time.sleep
 
@@ -291,10 +401,37 @@ class LocalDisplay:
             logger.info("Backend framebuffer tidak dipakai (%s); mencoba Tk.", exc)
             return TkDisplayRenderer(self.width, self.height, self.fullscreen)
 
+    def _collect_preview(self) -> tuple[PreviewFrame | None, str]:
+        """Ask the app for a camera frame; a failure here must not stop the screen."""
+        if self.preview_fn is None:
+            return None, "tidak ada sumber kamera yang terpasang"
+        try:
+            preview = self.preview_fn()
+        except Exception as exc:
+            logger.debug("Preview kamera gagal diambil: %s", exc)
+            return None, f"kamera gagal: {exc}"
+        return preview, "" if preview is not None else "menunggu frame kamera..."
+
+    def _collect_notes(self) -> tuple[str, ...]:
+        if self.debug_notes_fn is None:
+            return ()
+        try:
+            return tuple(self.debug_notes_fn())
+        except Exception as exc:
+            logger.debug("Catatan debug gagal diambil: %s", exc)
+            return ()
+
     def render_once(self) -> DisplayFrame:
         """Compose and draw a single frame; returns what was drawn."""
+        preview, note = self._collect_preview() if self.debug else (None, "")
         frame = build_display_frame(
-            self.snapshot_fn(), self.device_name, self.trigger_threshold_g
+            self.snapshot_fn(),
+            self.device_name,
+            self.trigger_threshold_g,
+            debug=self.debug,
+            preview=preview,
+            debug_notes=self._collect_notes() if self.debug else (),
+            preview_note=note,
         )
         if self._renderer is not None:
             self._renderer.draw(frame)
@@ -310,7 +447,11 @@ class LocalDisplay:
             return
 
         interval = 1.0 / max(0.5, self.refresh_hz)
-        logger.info("Layar lokal aktif (%dx%d, %.1f Hz)", self.width, self.height, self.refresh_hz)
+        logger.info(
+            "Layar lokal aktif (%dx%d, %.1f Hz%s)",
+            self.width, self.height, self.refresh_hz,
+            ", MODE DEBUG dengan preview kamera" if self.debug else "",
+        )
         while self._running and not getattr(self._renderer, "closed", False):
             try:
                 self.render_once()

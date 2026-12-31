@@ -144,3 +144,115 @@ def test_app_error_recovery_and_threaded_start_stop(tmp_path: Path):
         app.stop()
 
 
+
+
+def _debug_app(tmp_path: Path, clock: "FakeClock") -> NutriScanApp:
+    """A fully mocked app with the debug display switched on."""
+    base = load_config(_repo_root() / "data" / "config.example.json")
+    cfg = with_mock_overrides(
+        replace(
+            base,
+            storage=replace(base.storage, db_path=tmp_path / "n.db",
+                            capture_dir=tmp_path / "cap"),
+            display=replace(base.display, debug=True, debug_preview_hz=2.0),
+        )
+    )
+    app = NutriScanApp(cfg, clock=clock, sleeper=clock.sleep)
+    app.initialize()
+    return app
+
+
+def test_debug_preview_starts_empty_then_follows_the_camera(tmp_path: Path):
+    clock = FakeClock(start=100.0)
+    app = _debug_app(tmp_path, clock)
+    try:
+        assert app.preview_frame() is None, "tidak boleh mengarang frame sebelum ada capture"
+
+        app._capture_preview()
+        preview = app.preview_frame()
+
+        assert preview is not None
+        assert preview.label == "LIVE"
+        assert preview.image_bgr.ndim == 3
+        assert preview.age_s == pytest.approx(0.0, abs=1e-6)
+        assert preview.source == app.camera.active_backend_name
+    finally:
+        app.stop()
+
+
+def test_debug_preview_is_rate_limited(tmp_path: Path):
+    clock = FakeClock(start=100.0)
+    app = _debug_app(tmp_path, clock)
+    captures = []
+    real_capture = app.camera.capture_frame
+
+    def counting_capture():
+        captures.append(1)
+        return real_capture()
+
+    app.camera.capture_frame = counting_capture
+    try:
+        for _ in range(10):
+            app._capture_preview()
+        assert len(captures) == 1, "tanpa kemajuan waktu hanya satu frame yang boleh diambil"
+
+        clock.now += 0.6  # 2 Hz -> interval 0.5 s
+        app._capture_preview()
+        assert len(captures) == 2
+    finally:
+        app.stop()
+
+
+def test_debug_preview_leaves_the_camera_alone_during_a_scan(tmp_path: Path):
+    clock = FakeClock(start=100.0)
+    app = _debug_app(tmp_path, clock)
+    app.camera.capture_frame = lambda: pytest.fail("kamera tidak boleh dipakai saat memindai")
+    try:
+        app.sm.trigger_processing(350.0)
+        clock.now += 5.0
+
+        app._capture_preview()
+    finally:
+        app.stop()
+
+
+def test_debug_preview_switches_to_the_detection_result(tmp_path: Path):
+    clock = FakeClock(start=100.0)
+    app = _debug_app(tmp_path, clock)
+    try:
+        app.sm.trigger_processing(350.0)
+        app.process_scan(locked_weight_g=350.0)
+
+        preview = app.preview_frame()
+
+        assert preview is not None
+        assert preview.label == "HASIL AI"
+        assert preview.image_bgr is app.last_drawn_frame_bgr
+        assert "AI" in app.debug_notes()[0]
+    finally:
+        app.stop()
+
+
+def test_a_dead_camera_does_not_stall_the_debug_preview(tmp_path: Path):
+    clock = FakeClock(start=100.0)
+    app = _debug_app(tmp_path, clock)
+
+    def broken():
+        raise RuntimeError("kamera dicabut")
+
+    app.camera.capture_frame = broken
+    try:
+        app._capture_preview()
+
+        assert app.preview_frame() is None
+        # Waktu percobaan tetap dicatat, jadi loop tidak memukul kamera mati terus-menerus.
+        assert app._preview_at == clock.now
+    finally:
+        app.stop()
+
+
+def test_debug_display_flag_turns_the_mode_on(tmp_path: Path):
+    args = parse_args(["--mock", "--debug-display"])
+
+    assert args.debug_display is True
+    assert parse_args(["--mock"]).debug_display is False

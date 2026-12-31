@@ -175,3 +175,35 @@ def test_renderer_fails_fast_on_an_unwritable_device(tmp_path):
     # Harus melempar supaya pemanggil bisa jatuh ke backend lain, bukan diam saja.
     with pytest.raises(OSError):
         FramebufferRenderer(info)
+
+
+def test_debug_frame_fills_the_panel_device_exactly(tmp_path):
+    """A debug screen must write the same byte count as an ordinary one."""
+    import numpy as np
+
+    from nutriscan.core.state_machine import ScanState, StateSnapshot
+    from nutriscan.ui.display import PreviewFrame, build_display_frame
+
+    device = tmp_path / "fb0"
+    device.write_bytes(b"\x00" * (480 * 320 * 2))
+    info = FramebufferInfo(
+        device=device, width=480, height=320, bits_per_pixel=16, driver="fb_ili9486"
+    )
+
+    renderer = FramebufferRenderer(info)
+    snap = StateSnapshot(ScanState.COOLDOWN, 351.9, 351.9, 0.0, None, False, None)
+    renderer.draw(
+        build_display_frame(
+            snap,
+            debug=True,
+            preview=PreviewFrame(
+                image_bgr=np.full((480, 640, 3), 128, dtype=np.uint8), label="LIVE"
+            ),
+            debug_notes=("AI 400 ms",),
+        )
+    )
+    renderer.close()
+
+    written = device.read_bytes()
+    assert len(written) == 480 * 320 * 2
+    assert written != b"\x00" * (480 * 320 * 2)

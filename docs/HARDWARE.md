@@ -417,7 +417,9 @@ PYTHONPATH=src python3 scripts/test_display.py --backend framebuffer
     "width": 480,
     "height": 320,
     "fullscreen": true,
-    "refresh_hz": 4.0
+    "refresh_hz": 4.0,
+    "debug": false,
+    "debug_preview_hz": 2.0
   }
 }
 ```
@@ -425,6 +427,62 @@ PYTHONPATH=src python3 scripts/test_display.py --backend framebuffer
 `width`/`height`/`fullscreen` hanya dipakai backend `tk`; backend framebuffer mengambil geometri dari perangkat panel itu sendiri.
 
 Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi headless), atau jalankan sekali saja tanpa layar dengan `python main.py --no-display`. Layar **tidak pernah menjatuhkan aplikasi**: bila Tk atau desktop tidak tersedia, sistem mencatat peringatan dan terus berjalan.
+
+### Mode debug: tangkapan kamera di layar
+
+Dengan `display.debug` menyala, layar berganti tata letak: jendela kamera di kiri,
+ringkasan status di kanan, dan tiga baris diagnostik di bawahnya.
+
+```bash
+python main.py --debug-display
+```
+
+atau permanen lewat config:
+
+```json
+{ "display": { "debug": true, "debug_preview_hz": 2.0 } }
+```
+
+**Gambar yang ditampilkan mengikuti state**, sehingga layar selalu memberi tahu apa
+yang sebenarnya dilihat sistem:
+
+| State | Label di gambar | Isi gambar |
+|---|---|---|
+| `IDLE`, `STABILIZING` | **LIVE** | Frame kamera langsung, diambil `debug_preview_hz` kali per detik |
+| `PROCESSING` | **FRAME SCAN** | Frame persis yang sedang dianalisis NCNN |
+| `SENDING`, `COOLDOWN` | **HASIL AI** | Frame beranotasi, lengkap dengan mask/segmentasi hasil deteksi |
+
+Baris diagnostik memuat state + berat + lama stabil, asal & umur frame kamera
+beserta resolusinya, lalu waktu inferensi AI dan ambang confidence model.
+
+Gambar tidak diregangkan: rasio aslinya dipertahankan dan sisa kotak diisi warna
+latar, supaya proporsi makanan di layar tetap jujur.
+
+> [!NOTE]
+> Hanya **CamThread** yang boleh menyentuh kamera. Frame preview diambil di thread
+> itu juga, lalu disalin ke thread layar — bukan di-capture ulang dari thread layar.
+> Preview juga berhenti sendiri selama scan berlangsung, sehingga mode debug tidak
+> pernah berebut kamera dengan pipeline deteksi.
+
+> [!IMPORTANT]
+> Mode debug membuat kamera bekerja terus-menerus. Biarkan `debug: false` pada unit
+> lapangan; ini alat diagnosis, bukan tampilan operasional. Turunkan
+> `debug_preview_hz` (minimal 0.2) bila Pi terasa panas atau berat.
+
+Pada backend `tk`, mode debug memerlukan **ImageTk**:
+
+```bash
+sudo apt install python3-pil.imagetk
+```
+
+Tanpa paket itu layar debug tetap tampil, tapi tanpa gambar kamera, dan alasannya
+dicatat di log. Backend `framebuffer` tidak memerlukannya.
+
+Mencoba tata letaknya tanpa kamera sama sekali (frame sintetis bergerak):
+
+```bash
+make test-display-debug HOLD=--no-hold
+```
 
 ### Autostart systemd
 

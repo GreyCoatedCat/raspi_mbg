@@ -9,6 +9,7 @@ import signal
 import sys
 import threading
 import time
+from dataclasses import replace
 from typing import Any, Callable
 
 import numpy as np
@@ -25,7 +26,7 @@ from nutriscan.core.logger import configure_logging, get_logger
 from nutriscan.core.state_machine import NutriScanStateMachine, ScanState
 from nutriscan.db.cloud_sync import CloudSync
 from nutriscan.db.database import Database
-from nutriscan.ui.display import LocalDisplay
+from nutriscan.ui.display import LocalDisplay, PreviewFrame
 from nutriscan.hardware.camera import CameraManager
 from nutriscan.hardware.loadcell import LoadCell
 
@@ -103,6 +104,16 @@ class NutriScanApp:
 
         self.last_raw_frame_bgr: np.ndarray | None = None
         self.last_drawn_frame_bgr: np.ndarray | None = None
+        # None selama belum ada inferensi; dict kosong pun berarti sudah ada
+        # (backend mock tidak melaporkan waktu).
+        self.last_timing_ms: dict[str, float] | None = None
+
+        # Preview kamera untuk mode debug. Hanya CamThread yang boleh menyentuh
+        # kamera, jadi frame disimpan di sini dan thread layar membacanya.
+        self._preview_lock = threading.Lock()
+        self._preview_frame_bgr: np.ndarray | None = None
+        self._preview_at: float = 0.0
+        self._preview_interval_s = 1.0 / max(0.2, config.display.debug_preview_hz)
 
         self._btn_fisik = None
         self.local_display: LocalDisplay | None = None
@@ -199,6 +210,7 @@ class NutriScanApp:
 
             analysis, annotated = self.detector.analyze(captured, weight_total_g=locked_weight_g)
             self.last_drawn_frame_bgr = annotated if annotated is not None else captured.copy()
+            self.last_timing_ms = dict(analysis.timing_ms)
             logger.info("\n%s", format_analysis_report(analysis))
 
             if analysis.detection_count == 0 and not self.config.storage.send_empty_detections:
@@ -224,6 +236,73 @@ class NutriScanApp:
             self._enter_cooldown()
             return None
 
+    def _debug_preview_enabled(self) -> bool:
+        """True only when a debug screen is actually running and wants frames."""
+        return self.config.display.debug and self.local_display is not None
+
+    def _capture_preview(self) -> None:
+        """Grab one live frame for the debug screen, rate-limited and fail-quiet.
+
+        Hanya dijalankan saat IDLE/STABILIZING: ketika scan berlangsung, kamera
+        sedang dipakai pipeline dan layar menampilkan frame scan itu sendiri.
+        """
+        now = self._clock()
+        if (now - self._preview_at) < self._preview_interval_s:
+            return
+        if self.sm.state not in (ScanState.IDLE, ScanState.STABILIZING):
+            return
+        # Dicatat lebih dulu agar kamera yang mati tidak membuat loop berputar cepat.
+        self._preview_at = now
+        try:
+            frame = self.camera.capture_frame()
+        except Exception as exc:
+            logger.debug("Preview kamera gagal: %s", exc)
+            return
+        with self._preview_lock:
+            self._preview_frame_bgr = frame
+
+    def preview_frame(self) -> PreviewFrame | None:
+        """Camera image the debug screen should show for the current state."""
+        state = self.sm.state
+        if state is ScanState.PROCESSING and self.last_raw_frame_bgr is not None:
+            return PreviewFrame(
+                image_bgr=self.last_raw_frame_bgr,
+                label="FRAME SCAN",
+                source=self.camera.active_backend_name,
+            )
+        showing_result = state in (ScanState.SENDING, ScanState.COOLDOWN)
+        if showing_result and self.last_drawn_frame_bgr is not None:
+            return PreviewFrame(
+                image_bgr=self.last_drawn_frame_bgr,
+                label="HASIL AI",
+                source=self.camera.active_backend_name,
+            )
+        with self._preview_lock:
+            frame, captured_at = self._preview_frame_bgr, self._preview_at
+        if frame is None:
+            return None
+        return PreviewFrame(
+            image_bgr=frame,
+            label="LIVE",
+            age_s=max(0.0, self._clock() - captured_at),
+            source=self.camera.active_backend_name,
+        )
+
+    def debug_notes(self) -> tuple[str, ...]:
+        """One diagnostic line for the debug screen: AI timing and model name."""
+        model = self.config.model
+        tag = f"model {model.variant} conf {model.conf_threshold:.2f}"
+        if model.mock_mode:
+            tag += " [MOCK]"
+        timing = self.last_timing_ms
+        if timing is None:
+            return (f"{tag}  belum ada inferensi",)
+        return (
+            f"AI {timing.get('total', 0):.0f} ms "
+            f"(pre {timing.get('preprocess', 0):.0f}/inf {timing.get('inference', 0):.0f}/"
+            f"post {timing.get('postprocess', 0):.0f})  {tag}",
+        )
+
     def _enter_cooldown(self) -> None:
         self._cooldown_started_at = self._clock()
         self.loadcell.stability.reset()
@@ -232,6 +311,8 @@ class NutriScanApp:
         _try_pin_core(1, "CamThread")
         while self._running:
             if not self._snapshot_event.wait(timeout=0.1):
+                if self._debug_preview_enabled():
+                    self._capture_preview()
                 continue
             self._snapshot_event.clear()
             snap = self.sm.snapshot()
@@ -325,6 +406,9 @@ class NutriScanApp:
                 height=self.config.display.height,
                 fullscreen=self.config.display.fullscreen,
                 refresh_hz=self.config.display.refresh_hz,
+                debug=self.config.display.debug,
+                preview_fn=self.preview_frame,
+                debug_notes_fn=self.debug_notes,
                 sleeper=self._sleeper,
             )
             self.local_display.start()
@@ -381,6 +465,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Jangan tampilkan UI operator di layar 3.5 inci (jalankan headless)",
     )
     parser.add_argument(
+        "--debug-display",
+        action="store_true",
+        help="Tampilkan jendela kamera + baris diagnostik di layar 3.5 inci",
+    )
+    parser.add_argument(
         "--no-web",
         action="store_true",
         help="Nonaktifkan Flask Web Dashboard lokal",
@@ -400,6 +489,8 @@ def main(argv: list[str] | None = None) -> int:
         cfg = with_mock_overrides(cfg)
     elif args.camera_only:
         cfg = with_camera_only_overrides(cfg)
+    if args.debug_display:
+        cfg = replace(cfg, display=replace(cfg.display, debug=True))
 
     log_level = args.log_level or cfg.device.log_level
     configure_logging(

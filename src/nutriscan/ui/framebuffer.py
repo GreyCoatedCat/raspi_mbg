@@ -20,17 +20,26 @@ import numpy as np
 
 from nutriscan.ui.display import DisplayFrame
 
+# Penggambaran piksel tinggal di painter, sehingga panel SPI dan mode debug
+# Tk memakai tata letak yang sama persis.
+from nutriscan.ui.painter import render_frame_image
+
 logger = logging.getLogger("nutriscan.ui.fb")
 
 SYS_GRAPHICS = "/sys/class/graphics"
 PANEL_DRIVER_PREFIX = "fb_"
 
-_FONT_CANDIDATES = (
-    "/usr/share/fonts/truetype/dejavu/DejaVuSans{bold}.ttf",
-    "/usr/share/fonts/TTF/DejaVuSans{bold}.ttf",
-    "/usr/share/fonts/dejavu/DejaVuSans{bold}.ttf",
-)
-
+__all__ = [
+    "FramebufferInfo",
+    "FramebufferRenderer",
+    "discover_panel",
+    "list_framebuffers",
+    "pack_for",
+    "pack_rgb565",
+    "pack_xrgb8888",
+    "parse_virtual_size",
+    "render_frame_image",
+]
 
 @dataclass(frozen=True)
 class FramebufferInfo:
@@ -134,52 +143,6 @@ def pack_for(rgb: np.ndarray, bits_per_pixel: int) -> bytes:
     if bits_per_pixel == 32:
         return pack_xrgb8888(rgb)
     raise ValueError(f"Kedalaman warna framebuffer {bits_per_pixel} bpp belum didukung")
-
-
-def _load_font(size: int, bold: bool = False):
-    from PIL import ImageFont
-
-    suffix = "-Bold" if bold else ""
-    for pattern in _FONT_CANDIDATES:
-        path = pattern.format(bold=suffix)
-        if Path(path).is_file():
-            with contextlib.suppress(Exception):
-                return ImageFont.truetype(path, size)
-    return ImageFont.load_default()
-
-
-def render_frame_image(frame: DisplayFrame, width: int, height: int):
-    """Draw one DisplayFrame into a PIL RGB image, mirroring the Tk layout."""
-    from PIL import Image, ImageDraw
-
-    img = Image.new("RGB", (width, height), "#0f172a")
-    draw = ImageDraw.Draw(img)
-
-    head_h = int(height * 0.16)
-    draw.rectangle([0, 0, width, head_h], fill=frame.accent)
-    draw.text((16, head_h // 2), frame.state_label,
-              fill=frame.on_accent, font=_load_font(max(14, int(height * 0.062)), bold=True),
-              anchor="lm")
-
-    draw.text((width // 2, int(height * 0.38)), frame.weight_text,
-              fill="#f8fafc", font=_load_font(max(24, int(height * 0.144)), bold=True),
-              anchor="mm")
-    draw.text((width // 2, int(height * 0.55)), frame.headline,
-              fill="#cbd5e1", font=_load_font(max(10, int(height * 0.044))), anchor="mm")
-
-    line_font = _load_font(max(9, int(height * 0.0375)))
-    y = int(height * 0.65)
-    for line in frame.lines:
-        draw.text((18, y), line,
-                  fill="#fca5a5" if line.startswith("!") else "#e2e8f0",
-                  font=line_font, anchor="lm")
-        y += int(height * 0.0625)
-
-    foot_h = int(height * 0.11)
-    draw.rectangle([0, height - foot_h, width, height], fill="#1e293b")
-    draw.text((16, height - foot_h // 2), frame.footer,
-              fill="#94a3b8", font=_load_font(max(8, int(height * 0.034))), anchor="lm")
-    return img
 
 
 class FramebufferRenderer:

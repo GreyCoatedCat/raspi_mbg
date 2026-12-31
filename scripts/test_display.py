@@ -37,7 +37,11 @@ from nutriscan.core.hold import (  # noqa: E402
 )
 from nutriscan.core.logger import configure_logging  # noqa: E402
 from nutriscan.core.state_machine import ScanState, StateSnapshot  # noqa: E402
-from nutriscan.ui.display import LocalDisplay, build_display_frame  # noqa: E402
+from nutriscan.ui.display import (  # noqa: E402
+    LocalDisplay,
+    PreviewFrame,
+    build_display_frame,
+)
 
 DEMO_PAYLOAD = {
     "jumlah_deteksi": 3,
@@ -79,6 +83,22 @@ def demo_snapshots() -> list[tuple[str, StateSnapshot]]:
     ]
 
 
+def demo_preview(tick: int) -> PreviewFrame:
+    """A synthetic 640x480 BGR frame that visibly moves, so a stuck screen shows."""
+    import numpy as np
+
+    h, w = 480, 640
+    frame = np.zeros((h, w, 3), dtype=np.uint8)
+    frame[:, :] = (40, 50, 60)
+    frame[int(h * 0.15) : int(h * 0.55), int(w * 0.10) : int(w * 0.50)] = (235, 235, 235)
+    frame[int(h * 0.15) : int(h * 0.55), int(w * 0.55) : int(w * 0.90)] = (60, 120, 190)
+    frame[int(h * 0.60) : int(h * 0.88), int(w * 0.25) : int(w * 0.75)] = (70, 175, 80)
+    # Penanda bergerak: kalau ini diam, layar tidak sedang di-refresh.
+    x = int((tick * 17) % (w - 40))
+    frame[h - 36 : h - 12, x : x + 40] = (0, 215, 255)
+    return PreviewFrame(image_bgr=frame, label="DEMO", age_s=0.1, source="sintetis")
+
+
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Tes tampilan layar 3.5 inci NutriScan")
     parser.add_argument("--config", default=None, help="Path file JSON konfigurasi")
@@ -98,6 +118,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         help="Paksa backend render (default: ikut display.backend di config)",
     )
     parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Tampilkan tata letak mode debug (jendela kamera + baris diagnostik)",
+    )
+    parser.add_argument(
         "--text-only", action="store_true", help="Cetak isi tiap layar ke terminal, tanpa jendela"
     )
     add_hold_arguments(parser)
@@ -110,12 +135,24 @@ def _print_frame(name: str, frame) -> None:
     print(f"  {frame.headline}")
     for line in frame.lines:
         print(f"    {line}")
+    for note in frame.debug_lines:
+        print(f"  . {note}")
     print(f"  {frame.footer}")
 
 
 def run_display_demo(args, output_fn=print) -> int:
     cfg = load_config(args.config, allow_example_fallback=True)
     scenes = demo_snapshots()
+
+    def compose(snap, tick: int = 0):
+        return build_display_frame(
+            snap,
+            cfg.device.id,
+            cfg.loadcell.trigger_threshold_g,
+            debug=args.debug,
+            preview=demo_preview(tick) if args.debug else None,
+            debug_notes=("AI 412 ms (infer 355)  model=demo",) if args.debug else (),
+        )
 
     backend = args.backend or cfg.display.backend
     # Framebuffer tidak butuh desktop, jadi hanya backend Tk yang perlu DISPLAY.
@@ -125,8 +162,7 @@ def run_display_demo(args, output_fn=print) -> int:
             output_fn("[INFO] DISPLAY/WAYLAND_DISPLAY tidak terdeteksi; mencetak ke terminal.")
             output_fn(f"       {display_hint()}")
         for name, snap in scenes:
-            _print_frame(name, build_display_frame(snap, cfg.device.id,
-                                                   cfg.loadcell.trigger_threshold_g))
+            _print_frame(name, compose(snap))
         output_fn(
             format_summary_banner(
                 "RINGKASAN LAYAR", {"layar diuji": len(scenes)}, "MODE TEKS (tanpa jendela)"
@@ -161,13 +197,16 @@ def run_display_demo(args, output_fn=print) -> int:
         for name, snap in sequence:
             if renderer.closed:
                 break
-            frame = build_display_frame(snap, cfg.device.id, cfg.loadcell.trigger_threshold_g)
+            frame = compose(snap)
             renderer.draw(frame)
             output_fn(f"  [{frame.state_label:<10}] {name}")
             shown += 1
             deadline = time.monotonic() + args.seconds
+            tick = 0
             while time.monotonic() < deadline and not renderer.closed:
-                renderer.draw(frame)
+                tick += 1
+                # Mode debug menggambar ulang previewnya supaya penanda bergerak.
+                renderer.draw(compose(snap, tick) if args.debug else frame)
                 time.sleep(0.05)
     except KeyboardInterrupt:
         output_fn("\nDihentikan oleh pengguna.")

@@ -247,3 +247,175 @@ def test_backend_auto_falls_back_to_tk_without_a_panel(monkeypatch):
     display = LocalDisplay(snapshot_fn=lambda: snap(ScanState.IDLE), backend="auto")
 
     assert display._make_renderer() == "tk"
+
+
+# ------------------------------------------------------------------ mode debug
+
+
+class _FakeRenderer:
+    """Records what it was asked to draw; stands in for Tk or the framebuffer."""
+
+    def __init__(self):
+        self.frames = []
+        self.closed = False
+
+    def draw(self, frame):
+        self.frames.append(frame)
+
+    def close(self):
+        self.closed = True
+
+
+def _camera_frame():
+    import numpy as np
+
+    return np.zeros((480, 640, 3), dtype=np.uint8)
+
+
+def test_debug_is_off_unless_asked():
+    frame = build_display_frame(snap(ScanState.IDLE))
+
+    assert frame.debug is False
+    assert frame.preview is None
+    assert frame.debug_lines == ()
+
+
+def test_debug_frame_carries_the_camera_image_and_its_label():
+    from nutriscan.ui.display import PreviewFrame
+
+    image = _camera_frame()
+    frame = build_display_frame(
+        snap(ScanState.IDLE),
+        debug=True,
+        preview=PreviewFrame(image_bgr=image, label="LIVE", age_s=0.3),
+    )
+
+    assert frame.debug is True
+    assert frame.preview is image
+    assert frame.preview_label == "LIVE"
+
+
+def test_debug_frame_keeps_the_ordinary_text_untouched():
+    plain = build_display_frame(snap(ScanState.COOLDOWN, 351.9, 351.9, payload=PAYLOAD))
+    debug = build_display_frame(
+        snap(ScanState.COOLDOWN, 351.9, 351.9, payload=PAYLOAD), debug=True
+    )
+
+    assert debug.lines == plain.lines
+    assert debug.weight_text == plain.weight_text
+    assert debug.headline == plain.headline
+
+
+def test_debug_works_on_the_error_screen_too():
+    from nutriscan.ui.display import PreviewFrame
+
+    frame = build_display_frame(
+        snap(ScanState.IDLE, err="HX711 tidak merespons"),
+        debug=True,
+        preview=PreviewFrame(image_bgr=_camera_frame()),
+    )
+
+    assert frame.is_error is True
+    assert frame.debug is True
+    assert frame.preview is not None
+
+
+def test_debug_status_lines_report_the_state_and_the_frame():
+    from nutriscan.ui.display import PreviewFrame, debug_status_lines
+
+    lines = debug_status_lines(
+        snap(ScanState.STABILIZING, 212.4, None, 0.8),
+        PreviewFrame(image_bgr=_camera_frame(), label="LIVE", age_s=0.4, source="picamera2"),
+    )
+
+    assert "state=STABILIZING" in lines[0]
+    assert "212.4 g" in lines[0]
+    assert "640x480" in lines[1]
+    assert "LIVE" in lines[1]
+    assert "picamera2" in lines[1]
+
+
+def test_debug_status_lines_say_so_when_no_frame_arrived():
+    from nutriscan.ui.display import debug_status_lines
+
+    lines = debug_status_lines(snap(ScanState.IDLE), None)
+
+    assert "belum ada frame" in lines[1]
+
+
+def test_debug_status_lines_stay_within_three_rows():
+    from nutriscan.ui.display import debug_status_lines
+
+    lines = debug_status_lines(snap(ScanState.IDLE), None, ("a", "b", "c", "d"))
+
+    assert len(lines) == 3
+
+
+def test_local_display_pulls_a_preview_only_in_debug_mode():
+    calls = []
+
+    def preview_fn():
+        calls.append(1)
+        return None
+
+    plain = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.IDLE), preview_fn=preview_fn, debug=False
+    )
+    plain.render_once()
+    assert calls == []
+
+    debug = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.IDLE), preview_fn=preview_fn, debug=True
+    )
+    debug.render_once()
+    assert calls == [1]
+
+
+def test_local_display_hands_the_preview_to_the_renderer():
+    from nutriscan.ui.display import PreviewFrame
+
+    image = _camera_frame()
+    renderer = _FakeRenderer()
+    display = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.IDLE),
+        debug=True,
+        preview_fn=lambda: PreviewFrame(image_bgr=image, label="LIVE"),
+        debug_notes_fn=lambda: ("AI 400 ms",),
+    )
+    display._renderer = renderer
+
+    display.render_once()
+
+    assert renderer.frames[0].preview is image
+    assert "AI 400 ms" in renderer.frames[0].debug_lines
+
+
+def test_a_broken_preview_source_still_leaves_a_usable_screen():
+    def boom():
+        raise RuntimeError("kamera lepas")
+
+    renderer = _FakeRenderer()
+    display = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.IDLE), debug=True, preview_fn=boom
+    )
+    display._renderer = renderer
+
+    frame = display.render_once()
+
+    assert frame.preview is None
+    assert "kamera lepas" in frame.preview_note
+    assert renderer.frames == [frame]
+
+
+def test_broken_debug_notes_are_skipped_rather_than_fatal():
+    def boom():
+        raise RuntimeError("nope")
+
+    display = LocalDisplay(
+        snapshot_fn=lambda: snap(ScanState.IDLE), debug=True, debug_notes_fn=boom
+    )
+
+    frame = display.render_once()
+
+    assert frame.debug is True
+    assert len(frame.debug_lines) == 2

@@ -164,6 +164,9 @@ class DisplayConfig:
     height: int
     fullscreen: bool
     refresh_hz: float
+    # Mode debug menambahkan jendela kamera + baris diagnostik ke layar.
+    debug: bool = False
+    debug_preview_hz: float = 2.0
 
 
 @dataclass(frozen=True)
@@ -590,6 +593,8 @@ DISPLAY_DEFAULTS: dict[str, Any] = {
     "height": 320,
     "fullscreen": True,
     "refresh_hz": 4.0,
+    "debug": False,
+    "debug_preview_hz": 2.0,
 }
 
 
@@ -615,6 +620,9 @@ def _parse_display(raw: dict[str, Any]) -> DisplayConfig:
         raise ConfigError("'display.width' dan 'display.height' harus >= 64 piksel")
     if not (0.5 <= refresh <= 30.0):
         raise ConfigError("'display.refresh_hz' harus di antara 0.5..30.0")
+    preview_hz = _require_num(sec, "debug_preview_hz", "display")
+    if not (0.2 <= preview_hz <= 10.0):
+        raise ConfigError("'display.debug_preview_hz' harus di antara 0.2..10.0")
     return DisplayConfig(
         enabled=_require_bool(sec, "enabled", "display"),
         backend=backend,
@@ -622,6 +630,8 @@ def _parse_display(raw: dict[str, Any]) -> DisplayConfig:
         height=height,
         fullscreen=_require_bool(sec, "fullscreen", "display"),
         refresh_hz=refresh,
+        debug=_require_bool(sec, "debug", "display"),
+        debug_preview_hz=preview_hz,
     )
 
 

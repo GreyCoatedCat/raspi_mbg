@@ -203,3 +203,41 @@ def test_display_values_are_still_validated(tmp_path: Path):
 
     with pytest.raises(ConfigError, match="refresh_hz"):
         load_config(cfg_file, allow_example_fallback=False)
+
+
+def test_debug_display_is_off_by_default(tmp_path: Path):
+    # Mode debug menyalakan kamera terus-menerus, jadi ia tidak boleh aktif
+    # pada unit lapangan kecuali dinyalakan dengan sengaja.
+    data = json.loads((_repo_root() / "data" / "config.example.json").read_text(encoding="utf-8"))
+    del data["display"]
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    cfg = load_config(cfg_file, allow_example_fallback=False)
+
+    assert cfg.display.debug is False
+    assert cfg.display.debug_preview_hz == 2.0
+
+
+def test_debug_display_can_be_switched_on_in_config(tmp_path: Path):
+    data = json.loads((_repo_root() / "data" / "config.example.json").read_text(encoding="utf-8"))
+    data["display"] = {"debug": True, "debug_preview_hz": 1.0}
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    cfg = load_config(cfg_file, allow_example_fallback=False)
+
+    assert cfg.display.debug is True
+    assert cfg.display.debug_preview_hz == 1.0
+    assert cfg.display.backend == "auto"
+
+
+@pytest.mark.parametrize("bad_hz", [0.0, 0.1, 25.0])
+def test_debug_preview_rate_is_bounded(tmp_path: Path, bad_hz: float):
+    data = json.loads((_repo_root() / "data" / "config.example.json").read_text(encoding="utf-8"))
+    data["display"] = {"debug_preview_hz": bad_hz}
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps(data), encoding="utf-8")
+
+    with pytest.raises(ConfigError, match="debug_preview_hz"):
+        load_config(cfg_file, allow_example_fallback=False)

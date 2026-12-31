@@ -1,4 +1,4 @@
-.PHONY: setup run run-mock check check-env sanity sanity-auto test-display wiring test-camera test-camera-live test-loadcell test-loadcell-mock calibrate test test-coverage lint clean
+.PHONY: setup run run-mock check check-env sanity sanity-auto test-display test-display-debug run-debug wiring test-camera test-camera-live test-loadcell test-loadcell-mock calibrate test test-coverage lint clean
 
 setup:
 	bash scripts/install.sh
@@ -41,6 +41,14 @@ test-loadcell-mock:
 # Tampilkan UI operator di layar 3.5 inci tanpa hardware apa pun.
 test-display:
 	PYTHONPATH=src python3 scripts/test_display.py $(HOLD)
+
+# Tata letak mode debug (jendela kamera + diagnostik), dengan frame sintetis.
+test-display-debug:
+	PYTHONPATH=src python3 scripts/test_display.py --debug $(HOLD)
+
+# Jalankan aplikasi penuh dengan jendela kamera di layar.
+run-debug:
+	PYTHONPATH=src python3 main.py --debug-display
 
 calibrate:
 	PYTHONPATH=src python3 scripts/calibrate_hx711.py $(HOLD)
