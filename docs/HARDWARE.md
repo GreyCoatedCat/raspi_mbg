@@ -430,8 +430,9 @@ Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi
 
 ### Mode debug: tangkapan kamera di layar
 
-Dengan `display.debug` menyala, layar berganti tata letak: jendela kamera di kiri,
-ringkasan status di kanan, dan tiga baris diagnostik di bawahnya.
+Dengan `display.debug` menyala, **gambar kamera itu sendiri yang mengisi panel**.
+Bilah status dan baris diagnostik digambar tembus pandang di atasnya, jadi gambar
+tetap terlihat di baliknya.
 
 ```bash
 python main.py --debug-display
@@ -452,11 +453,19 @@ yang sebenarnya dilihat sistem:
 | `PROCESSING` | **FRAME SCAN** | Frame persis yang sedang dianalisis NCNN |
 | `SENDING`, `COOLDOWN` | **HASIL AI** | Frame beranotasi, lengkap dengan mask/segmentasi hasil deteksi |
 
-Baris diagnostik memuat state + berat + lama stabil, asal & umur frame kamera
-beserta resolusinya, lalu waktu inferensi AI dan ambang confidence model.
+Susunan layarnya:
 
-Gambar tidak diregangkan: rasio aslinya dipertahankan dan sisa kotak diisi warna
-latar, supaya proporsi makanan di layar tetap jujur.
+* **Bilah atas** — badge state di kiri, berat berjalan di kanan.
+* **Lencana melayang** di bawahnya — `DEBUG` beserta asal gambar (`LIVE`,
+  `FRAME SCAN`, atau `HASIL AI`).
+* **Bilah bawah** — judul state, satu baris isi (peringatan oklusi selalu menang
+  atas baris komponen), lalu tiga baris diagnostik: state + berat + lama stabil;
+  asal, resolusi & umur frame; waktu inferensi AI dan ambang confidence model.
+
+Gambar **di-letterbox, bukan dipotong**: untuk alat diagnosis, melihat seluruh
+bidang pandang kamera lebih penting daripada memenuhi layar tanpa sisa. Sumber 4:3
+pada panel 3:2 karena itu menyisakan bilah gelap di kiri dan kanan — itu normal,
+bukan tanda gambar terpotong.
 
 > [!NOTE]
 > Hanya **CamThread** yang boleh menyentuh kamera. Frame preview diambil di thread

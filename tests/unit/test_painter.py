@@ -137,18 +137,54 @@ def test_render_frame_image_picks_the_debug_layout_only_when_asked():
     ).tobytes()
 
 
-def test_debug_layout_actually_paints_the_camera_frame():
+def _red_mask(arr: np.ndarray) -> np.ndarray:
+    """Merah murni hanya bisa berasal dari frame kamera, bukan dari palet UI."""
+    return (arr[:, :, 0] > 200) & (arr[:, :, 1] < 60) & (arr[:, :, 2] < 60)
+
+
+def test_debug_layout_fills_the_panel_with_the_camera_frame():
     frame = build_display_frame(
         snap(), debug=True, preview=PreviewFrame(image_bgr=camera_frame())
     )
 
-    arr = np.asarray(render_debug_image(frame, 480, 320))
+    red = _red_mask(np.asarray(render_debug_image(frame, 480, 320)))
 
-    # Merah murni hanya bisa berasal dari frame kamera, bukan dari palet UI.
-    red = (arr[:, :, 0] > 200) & (arr[:, :, 1] < 60) & (arr[:, :, 2] < 60)
-    assert red.sum() > 10_000
-    # ...dan hanya di paruh kiri layar, tempat jendela kamera berada.
-    assert red[:, 260:].sum() == 0
+    # Gambar membentang melewati tengah panel, bukan kotak kecil di satu sisi.
+    assert red[120, 240]
+    assert red[120, 400]
+    assert red.sum() > 50_000
+
+
+def test_debug_layout_letterboxes_instead_of_cropping():
+    # Sumber 4:3 pada panel 3:2 -> harus ada bilah di kiri dan kanan,
+    # karena memotong berarti menyembunyikan sebagian bidang pandang kamera.
+    frame = build_display_frame(
+        snap(), debug=True, preview=PreviewFrame(image_bgr=camera_frame(640, 480))
+    )
+
+    red = _red_mask(np.asarray(render_debug_image(frame, 480, 320)))
+
+    assert not red[120, 1]
+    assert not red[120, 478]
+
+
+def test_debug_overlays_let_the_camera_show_through():
+    # Bilah status digambar tembus pandang: isi bilah ikut berubah bila
+    # gambar di baliknya berubah.
+    with_frame = np.asarray(
+        render_debug_image(
+            build_display_frame(
+                snap(), debug=True, preview=PreviewFrame(image_bgr=camera_frame())
+            ),
+            480, 320,
+        )
+    )
+    without = np.asarray(
+        render_debug_image(build_display_frame(snap(), debug=True, preview=None), 480, 320)
+    )
+
+    # y=300 berada di dalam bilah bawah pada panel 320 piksel.
+    assert with_frame[300, 240].tolist() != without[300, 240].tolist()
 
 
 def test_debug_layout_without_a_frame_shows_the_reason_instead():

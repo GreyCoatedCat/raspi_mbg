@@ -21,7 +21,6 @@ from nutriscan.ui.display import DisplayFrame
 
 BG = "#0f172a"
 PANEL_BG = "#111c33"
-PANEL_EDGE = "#334155"
 TEXT = "#e2e8f0"
 TEXT_DIM = "#94a3b8"
 TEXT_WARN = "#fca5a5"
@@ -148,92 +147,92 @@ def render_status_image(frame: DisplayFrame, width: int, height: int):
 
 
 def render_debug_image(frame: DisplayFrame, width: int, height: int):
-    """Draw the debug screen: camera image on the left, status on the right."""
-    from PIL import Image, ImageDraw
+    """Draw the debug screen: the camera image itself, with the status floating on it.
 
-    img = Image.new("RGB", (width, height), BG)
-    draw = ImageDraw.Draw(img)
+    Berbeda dari layar biasa, di sini gambar kamera **mengisi seluruh panel**.
+    Bilah status dan baris diagnostik digambar tembus pandang di atasnya, jadi
+    gambar tetap terlihat utuh di balik teks.
+
+    Gambar di-letterbox, bukan dipotong: untuk alat diagnosis, melihat seluruh
+    bidang pandang kamera lebih penting daripada memenuhi layar tanpa sisa.
+    """
+    from PIL import Image, ImageColor, ImageDraw
+
     pad = max(4, int(width * 0.017))
-
-    head_h = int(height * 0.13)
-    draw.rectangle([0, 0, width, head_h], fill=frame.accent)
-    draw.text((pad + 4, head_h // 2), frame.state_label,
-              fill=frame.on_accent, font=_load_font(max(12, int(height * 0.053)), bold=True),
-              anchor="lm")
-    chip_font = _load_font(max(8, int(height * 0.031)), bold=True)
-    chip_w = int(draw.textlength("DEBUG", font=chip_font)) + 2 * pad
-    chip_h = int(head_h * 0.56)
-    chip_x = width - pad - chip_w
-    chip_y = (head_h - chip_h) // 2
-    draw.rectangle([chip_x, chip_y, chip_x + chip_w, chip_y + chip_h], fill=DEBUG_CHIP)
-    draw.text((chip_x + chip_w // 2, chip_y + chip_h // 2), "DEBUG",
-              fill="#1f1300", font=chip_font, anchor="mm")
-
-    # Kolom kiri: jendela kamera, 3:2 agar cocok dengan frame 640x480 / 1280x720.
-    prev_w = int(width * 0.52)
-    prev_h = int(prev_w * 2 / 3)
-    prev_x, prev_y = pad, head_h + pad
-    label_font = _load_font(max(8, int(height * 0.031)), bold=True)
+    bar_h = int(height * 0.135)
+    strip_y = int(height * 0.60)
 
     if frame.preview is not None:
         try:
-            shot = letterbox(bgr_to_rgb(frame.preview), prev_w, prev_h)
-            img.paste(shot, (prev_x, prev_y))
+            base = letterbox(bgr_to_rgb(frame.preview), width, height).convert("RGBA")
+            failure = ""
         except Exception as exc:  # frame rusak tidak boleh mematikan layar
-            draw.rectangle([prev_x, prev_y, prev_x + prev_w, prev_y + prev_h], fill=PANEL_BG)
-            draw.text((prev_x + prev_w // 2, prev_y + prev_h // 2), f"frame tidak terbaca: {exc}",
-                      fill=TEXT_WARN, font=label_font, anchor="mm")
+            base = Image.new("RGBA", (width, height), BG)
+            failure = f"frame kamera tidak terbaca: {exc}"
     else:
-        draw.rectangle([prev_x, prev_y, prev_x + prev_w, prev_y + prev_h], fill=PANEL_BG)
-        note = frame.preview_note or "menunggu frame kamera..."
-        note_font = _load_font(max(8, int(height * 0.034)))
-        for offset, text in enumerate(wrap_to_width(draw, note, note_font, prev_w - 2 * pad, 3)):
-            draw.text((prev_x + prev_w // 2, prev_y + prev_h // 2 + (offset - 1) * 14), text,
-                      fill=TEXT_DIM, font=note_font, anchor="mm")
-    draw.rectangle([prev_x, prev_y, prev_x + prev_w, prev_y + prev_h],
-                   outline=PANEL_EDGE, width=1)
+        base = Image.new("RGBA", (width, height), BG)
+        failure = ""
 
-    if frame.preview_label:
-        tag_w = int(draw.textlength(frame.preview_label, font=label_font)) + pad + 4
-        tag_h = max(12, int(height * 0.05))
-        draw.rectangle([prev_x + 1, prev_y + 1, prev_x + 1 + tag_w, prev_y + 1 + tag_h],
-                       fill="#0b1220")
-        draw.text((prev_x + 1 + tag_w // 2, prev_y + 1 + tag_h // 2), frame.preview_label,
-                  fill=DEBUG_CHIP, font=label_font, anchor="mm")
+    # Bilah tembus pandang: teks terbaca, gambar di baliknya tetap tampak.
+    veil = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    vdraw = ImageDraw.Draw(veil)
+    vdraw.rectangle([0, 0, width, bar_h], fill=(*ImageColor.getrgb(frame.accent), 205))
+    # Cukup pekat agar angka diagnostik tetap terbaca di atas makanan apa pun,
+    # tapi tidak buram total: gambar di baliknya masih terlihat.
+    vdraw.rectangle([0, strip_y, width, height], fill=(2, 6, 18, 208))
+    img = Image.alpha_composite(base, veil).convert("RGB")
+    draw = ImageDraw.Draw(img)
 
-    # Kolom kanan: ringkasan state, lebih rapat daripada layar biasa.
-    col_x = prev_x + prev_w + 2 * pad
-    col_w = width - col_x - pad
-    draw.text((col_x, prev_y + int(height * 0.075)), frame.weight_text,
-              fill="#f8fafc", font=_load_font(max(18, int(height * 0.105)), bold=True),
+    note = failure or frame.preview_note
+    if frame.preview is None or failure:
+        note_font = _load_font(max(9, int(height * 0.040)))
+        centre_y = (bar_h + strip_y) // 2
+        for offset, text in enumerate(
+            wrap_to_width(draw, note or "menunggu frame kamera...", note_font, width - 8 * pad, 3)
+        ):
+            draw.text((width // 2, centre_y + (offset - 1) * int(height * 0.055)), text,
+                      fill=TEXT_WARN if failure else TEXT_DIM, font=note_font, anchor="mm")
+
+    # Bilah atas: state di kiri, berat di kanan.
+    draw.text((pad + 4, bar_h // 2), frame.state_label,
+              fill=frame.on_accent, font=_load_font(max(12, int(height * 0.056)), bold=True),
               anchor="lm")
+    draw.text((width - pad - 4, bar_h // 2), frame.weight_text,
+              fill=frame.on_accent, font=_load_font(max(14, int(height * 0.072)), bold=True),
+              anchor="rm")
 
-    head_font = _load_font(max(9, int(height * 0.036)))
-    y = prev_y + int(height * 0.155)
-    for text in wrap_to_width(draw, frame.headline, head_font, col_w, 2):
-        draw.text((col_x, y), text, fill="#cbd5e1", font=head_font, anchor="lm")
-        y += int(height * 0.045)
+    # Lencana melayang: menandai mode debug sekaligus asal gambar.
+    chip_font = _load_font(max(8, int(height * 0.031)), bold=True)
+    chip_text = f"DEBUG  {frame.preview_label}".strip() if frame.preview_label else "DEBUG"
+    chip_w = int(draw.textlength(chip_text, font=chip_font)) + 2 * pad
+    chip_h = max(13, int(height * 0.052))
+    chip_y = bar_h + pad
+    draw.rectangle([pad, chip_y, pad + chip_w, chip_y + chip_h], fill=DEBUG_CHIP)
+    draw.text((pad + chip_w // 2, chip_y + chip_h // 2), chip_text,
+              fill="#1f1300", font=chip_font, anchor="mm")
 
-    line_font = _load_font(max(8, int(height * 0.033)))
-    y += int(height * 0.012)
-    for line in visible_lines(frame.lines, 3):
-        for text in wrap_to_width(draw, line, line_font, col_w, 1):
-            draw.text((col_x, y), text,
+    # Bilah bawah: judul, satu baris isi, diagnostik, lalu footer.
+    y = strip_y + int(height * 0.045)
+    head_font = _load_font(max(10, int(height * 0.040)))
+    for text in wrap_to_width(draw, frame.headline, head_font, width - 2 * pad - 8, 1):
+        draw.text((pad + 4, y), text, fill="#f1f5f9", font=head_font, anchor="lm")
+
+    y += int(height * 0.058)
+    line_font = _load_font(max(9, int(height * 0.036)))
+    for line in visible_lines(frame.lines, 1):
+        for text in wrap_to_width(draw, line, line_font, width - 2 * pad - 8, 1):
+            draw.text((pad + 4, y), text,
                       fill=TEXT_WARN if line.startswith("!") else TEXT,
                       font=line_font, anchor="lm")
-        y += int(height * 0.044)
 
-    # Jalur bawah: angka-angka diagnostik selebar panel.
-    foot_h = int(height * 0.09)
+    y += int(height * 0.052)
     dbg_font = _load_font(max(8, int(height * 0.031)))
-    dbg_y = prev_y + prev_h + pad + int(height * 0.028)
-    for note in frame.debug_lines[:3]:
-        draw.text((pad + 2, dbg_y), note, fill=TEXT_DIM, font=dbg_font, anchor="lm")
-        dbg_y += int(height * 0.042)
+    for text in frame.debug_lines[:3]:
+        draw.text((pad + 4, y), text, fill="#cbd5e1", font=dbg_font, anchor="lm")
+        y += int(height * 0.040)
 
-    draw.rectangle([0, height - foot_h, width, height], fill="#1e293b")
-    draw.text((pad + 4, height - foot_h // 2), frame.footer,
-              fill=TEXT_DIM, font=_load_font(max(8, int(height * 0.031))), anchor="lm")
+    draw.text((pad + 4, height - int(height * 0.035)), frame.footer,
+              fill=TEXT_DIM, font=_load_font(max(8, int(height * 0.030))), anchor="lm")
     return img
 
 
