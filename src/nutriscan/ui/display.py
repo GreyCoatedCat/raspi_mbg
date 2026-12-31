@@ -248,6 +248,7 @@ class LocalDisplay:
 
     snapshot_fn: Callable[[], StateSnapshot]
     device_name: str = "NutriScan MBG"
+    backend: str = "auto"
     trigger_threshold_g: float = 30.0
     width: int = PANEL_W
     height: int = PANEL_H
@@ -260,10 +261,35 @@ class LocalDisplay:
     _running: bool = field(default=False, init=False, repr=False)
     _renderer: Any | None = field(default=None, init=False, repr=False)
 
+    def _make_framebuffer_renderer(self) -> Any:
+        """Open the SPI panel directly; needs membership of the 'video' group."""
+        from nutriscan.ui.framebuffer import FramebufferRenderer, discover_panel
+
+        panel = discover_panel()
+        if panel is None:
+            raise RuntimeError(
+                "tidak ada framebuffer fbtft (panel SPI) yang terdeteksi di /sys/class/graphics"
+            )
+        logger.info(
+            "Panel SPI ditemukan di %s (%dx%d, %d bpp, driver %s)",
+            panel.device, panel.width, panel.height, panel.bits_per_pixel, panel.driver,
+        )
+        return FramebufferRenderer(panel)
+
     def _make_renderer(self) -> Any:
+        """Pick a renderer. 'auto' prefers the framebuffer: it needs no desktop."""
         if self.renderer_factory is not None:
             return self.renderer_factory()
-        return TkDisplayRenderer(self.width, self.height, self.fullscreen)
+        if self.backend == "framebuffer":
+            return self._make_framebuffer_renderer()
+        if self.backend == "tk":
+            return TkDisplayRenderer(self.width, self.height, self.fullscreen)
+
+        try:
+            return self._make_framebuffer_renderer()
+        except Exception as exc:
+            logger.info("Backend framebuffer tidak dipakai (%s); mencoba Tk.", exc)
+            return TkDisplayRenderer(self.width, self.height, self.fullscreen)
 
     def render_once(self) -> DisplayFrame:
         """Compose and draw a single frame; returns what was drawn."""

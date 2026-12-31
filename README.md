@@ -227,4 +227,4 @@ sudo journalctl -u nutriscan -f
 
 Web Dashboard lokal dapat diakses melalui browser di jaringan lokal pada `http://<IP_RASPBERRY_PI>:5000`.
 
-Selain itu, **UI operator tampil langsung di layar 3.5 inci**: badge status berwarna per state (SIAP / MENIMBANG / MEMINDAI / MENGIRIM / SELESAI), berat berjalan, komponen terdeteksi, dan total kalori. Atur lewat section `display` di `data/config.json`, atau coba tanpa hardware dengan `make test-display`. Rinciannya di [`docs/HARDWARE.md` §5.6](docs/HARDWARE.md#56-ui-operator-di-layar-35-inci).
+Selain itu, **UI operator tampil langsung di layar 3.5 inci** — digambar ke framebuffer panel tanpa perlu desktop maupun `DISPLAY`: badge status berwarna per state (SIAP / MENIMBANG / MEMINDAI / MENGIRIM / SELESAI), berat berjalan, komponen terdeteksi, dan total kalori. Atur lewat section `display` di `data/config.json`, atau coba tanpa hardware dengan `make test-display`. Rinciannya di [`docs/HARDWARE.md` §5.6](docs/HARDWARE.md#56-ui-operator-di-layar-35-inci).

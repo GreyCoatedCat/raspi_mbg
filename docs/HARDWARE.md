@@ -372,12 +372,48 @@ Aplikasi menggambar status sistem ke panel secara langsung, tanpa browser. Satu 
 
 Bila deteksi menunjukkan piring tertutup sebagian, baris peringatan merah selalu ditampilkan — ia menggeser satu baris komponen, bukan ikut terpotong.
 
+### Dua backend render
+
+| Backend | Cara kerja | Butuh desktop? |
+|---|---|---|
+| `framebuffer` | Menulis piksel langsung ke `/dev/fbN` panel | **Tidak** |
+| `tk` | Jendela Tk fullscreen di sesi X | Ya, beserta `DISPLAY` |
+| `auto` *(bawaan)* | Coba framebuffer dulu, jatuh ke Tk bila tak ada panel | — |
+
+**Pakai `framebuffer` untuk unit produksi.** Ia tidak bergantung pada sesi desktop, `DISPLAY`, maupun VNC: panel tetap menyala walau Pi boot ke CLI.
+
+Panel dikenali dari **nama driver**, bukan nomor perangkat. Semua driver fbtft berawalan `fb_` (panel ini `fb_ili9486`), sedangkan framebuffer KMS bernama lain seperti `vc4drmfb`. Ini penting karena panel bisa mendarat di `fb0` maupun `fb1` tergantung urutan pemuatan driver terhadap KMS — mencari `fb1` saja akan keliru melaporkan panel sehat sebagai rusak.
+
+Format piksel dipilih dari `bits_per_pixel` perangkat: RGB565 untuk 16 bpp (panel ini), BGRX untuk 32 bpp.
+
+> [!IMPORTANT]
+> Backend framebuffer menulis ke `/dev/fbN`, jadi penggunanya **harus anggota grup `video`**:
+>
+> ```bash
+> sudo usermod -aG video $USER && newgrp video
+> ```
+>
+> Unit systemd sudah menyertakan `SupplementaryGroups=gpio video`.
+
+Coba di panel tanpa hardware lain:
+
+```bash
+make test-display HOLD=--no-hold
+```
+
+Paksa satu backend tertentu:
+
+```bash
+PYTHONPATH=src python3 scripts/test_display.py --backend framebuffer
+```
+
 ### Pengaturan
 
 ```json
 {
   "display": {
     "enabled": true,
+    "backend": "auto",
     "width": 480,
     "height": 320,
     "fullscreen": true,
@@ -385,6 +421,8 @@ Bila deteksi menunjukkan piring tertutup sebagian, baris peringatan merah selalu
   }
 }
 ```
+
+`width`/`height`/`fullscreen` hanya dipakai backend `tk`; backend framebuffer mengambil geometri dari perangkat panel itu sendiri.
 
 Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi headless), atau jalankan sekali saja tanpa layar dengan `python main.py --no-display`. Layar **tidak pernah menjatuhkan aplikasi**: bila Tk atau desktop tidak tersedia, sistem mencatat peringatan dan terus berjalan.
 
@@ -395,6 +433,37 @@ Setel `enabled: false` untuk menjalankan sistem tanpa layar (misal unit produksi
 ```bash
 DISPLAY=:0 ./deploy/setup_autostart.sh
 ```
+
+---
+
+## 5.7 Mematikan Keyboard Layar Otomatis
+
+Begitu panel sentuh XPT2046 terdaftar sebagai perangkat input, Raspberry Pi OS menganggap sistem punya layar sentuh dan **memunculkan keyboard virtual otomatis** setiap kali ada kolom teks terfokus. Pada alat dapur ini perilaku tersebut mengganggu: keyboard menutupi UI operator.
+
+Cek dulu mana yang terpasang:
+
+```bash
+systemctl --user list-unit-files | grep -iE 'squeek|keyboard'; echo "---"; command -v squeekboard matchbox-keyboard wvkbd-mobintl; echo "---"; grep -i keyboard ~/.config/wf-panel-pi.ini 2>/dev/null
+```
+
+**Bookworm / Wayland (paling umum)** — keyboardnya Squeekboard:
+
+```bash
+systemctl --user stop squeekboard && systemctl --user mask squeekboard
+```
+
+Lewat antarmuka: *Preferences → Raspberry Pi Configuration → Display → On-screen keyboard → **Never***.
+
+**X11 / matchbox-keyboard:**
+
+```bash
+rm -f ~/.config/autostart/matchbox-keyboard.desktop /etc/xdg/autostart/matchbox-keyboard.desktop
+```
+
+Keyboard fisik lewat SSH tetap berfungsi normal; yang dimatikan hanya keyboard virtual di panel.
+
+> [!NOTE]
+> Backend `framebuffer` tidak terpengaruh sama sekali — ia menggambar langsung ke panel di luar desktop, sehingga keyboard virtual tidak pernah menimpanya. Langkah ini hanya perlu bila Anda memakai backend `tk`, atau agar desktop di panel tetap bersih.
 
 ---
 

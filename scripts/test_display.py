@@ -37,7 +37,7 @@ from nutriscan.core.hold import (  # noqa: E402
 )
 from nutriscan.core.logger import configure_logging  # noqa: E402
 from nutriscan.core.state_machine import ScanState, StateSnapshot  # noqa: E402
-from nutriscan.ui.display import TkDisplayRenderer, build_display_frame  # noqa: E402
+from nutriscan.ui.display import LocalDisplay, build_display_frame  # noqa: E402
 
 DEMO_PAYLOAD = {
     "jumlah_deteksi": 3,
@@ -92,6 +92,12 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
         "--windowed", action="store_true", help="Jangan fullscreen (untuk mencoba di laptop)"
     )
     parser.add_argument(
+        "--backend",
+        choices=("auto", "framebuffer", "tk"),
+        default=None,
+        help="Paksa backend render (default: ikut display.backend di config)",
+    )
+    parser.add_argument(
         "--text-only", action="store_true", help="Cetak isi tiap layar ke terminal, tanpa jendela"
     )
     add_hold_arguments(parser)
@@ -111,7 +117,10 @@ def run_display_demo(args, output_fn=print) -> int:
     cfg = load_config(args.config, allow_example_fallback=True)
     scenes = demo_snapshots()
 
-    if args.text_only or not gui_display_available():
+    backend = args.backend or cfg.display.backend
+    # Framebuffer tidak butuh desktop, jadi hanya backend Tk yang perlu DISPLAY.
+    needs_desktop = backend == "tk"
+    if args.text_only or (needs_desktop and not gui_display_available()):
         if not args.text_only:
             output_fn("[INFO] DISPLAY/WAYLAND_DISPLAY tidak terdeteksi; mencetak ke terminal.")
             output_fn(f"       {display_hint()}")
@@ -127,16 +136,25 @@ def run_display_demo(args, output_fn=print) -> int:
             output_fn(f"\n{display_hint()}")
         return 0
 
+    driver = LocalDisplay(
+        snapshot_fn=lambda: scenes[0][1],
+        backend=backend,
+        width=cfg.display.width,
+        height=cfg.display.height,
+        fullscreen=not args.windowed,
+    )
     try:
-        renderer = TkDisplayRenderer(
-            cfg.display.width, cfg.display.height, fullscreen=not args.windowed
-        )
+        # Sengaja memakai pemilihan backend yang sama dengan aplikasi.
+        renderer = driver._make_renderer()
     except Exception as exc:
-        output_fn(f"\n[ERROR] Tidak dapat membuka jendela layar: {exc}")
-        output_fn("  Pastikan desktop aktif dan DISPLAY tersetel, atau pakai --text-only.")
+        output_fn(f"\n[ERROR] Tidak dapat membuka layar (backend={backend}): {exc}")
+        output_fn(f"  {display_hint()}")
+        output_fn("  Untuk panel SPI tanpa desktop: --backend framebuffer "
+                  "(perlu keanggotaan grup 'video').")
         return 1
 
-    output_fn(f"Menampilkan {len(scenes)} layar. Tekan 'q' atau Esc di jendela untuk berhenti.")
+    output_fn(f"Backend aktif: {type(renderer).__name__}")
+    output_fn(f"Menampilkan {len(scenes)} layar. Tekan Ctrl+C untuk berhenti.")
     shown = 0
     try:
         sequence = itertools.cycle(scenes) if args.loop else iter(scenes)
@@ -160,7 +178,7 @@ def run_display_demo(args, output_fn=print) -> int:
         format_summary_banner(
             "RINGKASAN LAYAR",
             {"layar ditampilkan": shown},
-            f"{cfg.display.width}x{cfg.display.height}",
+            f"backend {type(renderer).__name__}",
         )
     )
     return 0

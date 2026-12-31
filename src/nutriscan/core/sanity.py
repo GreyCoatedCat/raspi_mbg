@@ -153,20 +153,51 @@ def check_spi_bus(spidev_present: bool) -> CheckResult:
     )
 
 
-def check_display_framebuffer(fb_devices: list[str]) -> CheckResult:
-    """A second framebuffer (/dev/fb1) means the SPI panel overlay actually loaded."""
+# Driver fbtft selalu dinamai fb_<controller>, misal fb_ili9486 untuk panel ini.
+# Framebuffer KMS/HDMI dinamai lain (vc4drmfb, simple-framebuffer), jadi nama driver
+# adalah cara yang andal mengenali panel SPI - indeks fb TIDAK andal.
+PANEL_DRIVER_PREFIX = "fb_"
+
+
+def check_display_framebuffer(
+    framebuffers: dict[str, str], overlay_installed: bool | None = None
+) -> CheckResult:
+    """Find the SPI panel by its fbtft driver name, whatever /dev/fbN it landed on.
+
+    Panel bisa menempati fb0 maupun fb1 tergantung urutan pemuatan driver terhadap
+    KMS. Mencari 'fb1' saja akan melaporkan gagal pada panel yang sebenarnya hidup.
+    """
     pins = "1-26 (display)"
-    if "fb1" in fb_devices:
-        return CheckResult("Display 3.5in", pins, PASS, "Framebuffer /dev/fb1 aktif")
-    if fb_devices:
+    panels = {
+        dev: drv for dev, drv in framebuffers.items() if drv.startswith(PANEL_DRIVER_PREFIX)
+    }
+    if panels:
+        dev, drv = sorted(panels.items())[0]
+        return CheckResult(
+            "Display 3.5in", pins, PASS, f"Panel SPI aktif di /dev/{dev} (driver {drv})"
+        )
+
+    if overlay_installed is False:
         return CheckResult(
             "Display 3.5in", pins, FAIL,
-            f"Hanya ada framebuffer {', '.join(fb_devices)}; /dev/fb1 tidak muncul",
-            "Cek 'dtoverlay=waveshare35a|35b|35b-v2|35c' di config.txt sesuai varian papan.",
+            "Berkas overlay panel tidak ada di /boot/overlays",
+            "Raspberry Pi OS tidak memaketkannya. Unduh dari Waveshare lalu salin, "
+            "misal: sudo cp waveshare35a.dtbo /boot/overlays/ - kemudian reboot.",
         )
+
+    if framebuffers:
+        listed = ", ".join(f"{d}={v}" for d, v in sorted(framebuffers.items()))
+        return CheckResult(
+            "Display 3.5in", pins, FAIL,
+            f"Tidak ada framebuffer fbtft; yang ada: {listed}",
+            "Overlay panel gagal dimuat. Cek 'dmesg | grep -i fbtft' dan pastikan "
+            "berkas .dtbo-nya ada di /boot/overlays.",
+        )
+
     return CheckResult(
-        "Display 3.5in", pins, FAIL, "Tidak ada framebuffer sama sekali",
-        "Pastikan overlay display dimuat dan kabel header duduk penuh.",
+        "Display 3.5in", pins, FAIL,
+        "Tidak ada /dev/fb* sama sekali",
+        "Bukan soal kabel: overlay panel gagal total. Cek 'dmesg | grep -i fbtft'.",
     )
 
 

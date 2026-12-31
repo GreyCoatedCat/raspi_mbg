@@ -319,6 +319,7 @@ class NutriScanApp:
             self.local_display = LocalDisplay(
                 snapshot_fn=self.sm.snapshot,
                 device_name=self.config.device.id,
+                backend=self.config.display.backend,
                 trigger_threshold_g=self.config.loadcell.trigger_threshold_g,
                 width=self.config.display.width,
                 height=self.config.display.height,

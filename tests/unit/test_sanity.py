@@ -74,12 +74,27 @@ def test_check_spi_bus():
     assert "dtparam=spi=on" in missing.remedy
 
 
-def test_check_display_framebuffer_requires_fb1():
-    assert check_display_framebuffer(["fb0", "fb1"]).status == PASS
-    only_hdmi = check_display_framebuffer(["fb0"])
-    assert only_hdmi.status == FAIL
-    assert "dtoverlay" in only_hdmi.remedy
-    assert check_display_framebuffer([]).status == FAIL
+def test_panel_is_found_by_driver_name_not_by_index():
+    # Regresi nyata: panel SPI menempati fb0 (bukan fb1) saat dimuat sebelum KMS.
+    # Mencari "fb1" membuat panel yang sehat dilaporkan gagal.
+    on_fb0 = check_display_framebuffer({"fb0": "fb_ili9486"})
+    assert on_fb0.status == PASS
+    assert "/dev/fb0" in on_fb0.detail
+
+    on_fb1 = check_display_framebuffer({"fb0": "vc4drmfb", "fb1": "fb_ili9486"})
+    assert on_fb1.status == PASS
+    assert "/dev/fb1" in on_fb1.detail
+
+
+def test_kms_framebuffer_alone_is_not_the_panel():
+    only_kms = check_display_framebuffer({"fb0": "vc4drmfb"}, overlay_installed=True)
+
+    assert only_kms.status == FAIL
+    assert "vc4drmfb" in only_kms.detail
+
+
+def test_check_display_framebuffer_without_any_framebuffer():
+    assert check_display_framebuffer({}).status == FAIL
 
 
 def test_check_touch_controller_accepts_compatible_chip_name():
@@ -335,3 +350,24 @@ def test_check_kms_overlay_skips_when_config_is_unreadable():
     from nutriscan.core.sanity import check_kms_overlay
 
     assert check_kms_overlay(None).status == SKIP
+
+
+def test_display_check_names_the_missing_dtbo_file():
+    # Penyebab tersering panel tidak muncul: berkas overlay belum disalin.
+    result = check_display_framebuffer({"fb0": "vc4drmfb"}, overlay_installed=False)
+
+    assert result.status == FAIL
+    assert ".dtbo" in result.remedy
+
+
+def test_display_check_does_not_blame_cables_when_no_fb_exists():
+    # Tidak ada fb sama sekali: itu urusan driver, bukan kabel header.
+    result = check_display_framebuffer({}, overlay_installed=None)
+
+    assert result.status == FAIL
+    assert "Bukan soal kabel" in result.remedy
+
+
+def test_display_check_still_passes_with_the_panel_present():
+    framebuffers = {"fb0": "fb_ili9486", "fb1": "vc4drmfb"}
+    assert check_display_framebuffer(framebuffers, overlay_installed=True).status == PASS

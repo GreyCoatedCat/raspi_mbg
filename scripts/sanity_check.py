@@ -86,11 +86,20 @@ def probe_spidev_present() -> bool:
     return any(Path(f"/dev/spidev0.{n}").exists() for n in (0, 1))
 
 
-def probe_framebuffers() -> list[str]:
-    dev = Path("/dev")
-    if not dev.is_dir():
-        return []
-    return sorted(p.name for p in dev.glob("fb*") if p.name[2:].isdigit())
+def probe_framebuffers() -> dict[str, str]:
+    """Map each framebuffer to its driver name, e.g. {'fb0': 'fb_ili9486'}."""
+    found: dict[str, str] = {}
+    base = Path("/sys/class/graphics")
+    if not base.is_dir():
+        return found
+    for entry in base.iterdir():
+        if not (entry.name.startswith("fb") and entry.name[2:].isdigit()):
+            continue
+        try:
+            found[entry.name] = (entry / "name").read_text(encoding="utf-8").strip()
+        except OSError:
+            found[entry.name] = "?"
+    return found
 
 
 def probe_boot_config() -> str | None:
@@ -99,6 +108,19 @@ def probe_boot_config() -> str | None:
             return Path(candidate).read_text(encoding="utf-8", errors="replace")
         except OSError:
             continue
+    return None
+
+
+def probe_panel_overlay_installed() -> bool | None:
+    """True/False when a panel .dtbo is present; None when /boot/overlays is unreadable."""
+    for base in ("/boot/firmware/overlays", "/boot/overlays"):
+        folder = Path(base)
+        if not folder.is_dir():
+            continue
+        return any(
+            f.name.startswith(("waveshare3", "tft")) and f.suffix == ".dtbo"
+            for f in folder.iterdir()
+        )
     return None
 
 
@@ -279,7 +301,9 @@ def run_sanity_check(args, output_fn=print, input_fn=input) -> SanityReport:
 
     output_fn("[3/7] Display 3.5 inci (pin 1-26)...")
     report.add(check_kms_overlay(probe_boot_config()))
-    report.add(check_display_framebuffer(probe_framebuffers()))
+    report.add(
+        check_display_framebuffer(probe_framebuffers(), probe_panel_overlay_installed())
+    )
     report.add(check_touch_controller(probe_input_devices()))
     report.add(
         check_desktop_session(running_x_displays(), running_wayland_displays(), display_hint())

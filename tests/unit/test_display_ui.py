@@ -194,3 +194,56 @@ def test_start_honours_enable_display(monkeypatch):
     source = inspect.getsource(NutriScanApp.start)
     # Layar hanya hidup bila config DAN flag runtime sama-sama mengizinkan.
     assert "enable_display and self.config.display.enabled" in source
+
+
+# ------------------------------------------------------------------ pemilihan backend
+
+
+def test_backend_tk_never_touches_the_framebuffer(monkeypatch):
+    import nutriscan.ui.display as display_mod
+
+    def boom():
+        raise AssertionError("backend 'tk' tidak boleh membuka framebuffer")
+
+    monkeypatch.setattr(LocalDisplay, "_make_framebuffer_renderer", lambda _self: boom())
+    monkeypatch.setattr(display_mod, "TkDisplayRenderer", lambda *a, **k: "tk")
+
+    display = LocalDisplay(snapshot_fn=lambda: snap(ScanState.IDLE), backend="tk")
+
+    assert display._make_renderer() == "tk"
+
+
+def test_backend_framebuffer_does_not_fall_back_to_tk(monkeypatch):
+    # Bila operator memilih framebuffer secara eksplisit, kegagalan harus terlihat,
+    # bukan diam-diam membuka jendela yang tak akan tampil di panel.
+    monkeypatch.setattr(
+        LocalDisplay, "_make_framebuffer_renderer",
+        lambda _self: (_ for _ in ()).throw(RuntimeError("tidak ada panel")),
+    )
+
+    display = LocalDisplay(snapshot_fn=lambda: snap(ScanState.IDLE), backend="framebuffer")
+
+    with pytest.raises(RuntimeError, match="tidak ada panel"):
+        display._make_renderer()
+
+
+def test_backend_auto_prefers_the_framebuffer(monkeypatch):
+    monkeypatch.setattr(LocalDisplay, "_make_framebuffer_renderer", lambda _self: "fb")
+
+    display = LocalDisplay(snapshot_fn=lambda: snap(ScanState.IDLE), backend="auto")
+
+    assert display._make_renderer() == "fb"
+
+
+def test_backend_auto_falls_back_to_tk_without_a_panel(monkeypatch):
+    import nutriscan.ui.display as display_mod
+
+    monkeypatch.setattr(
+        LocalDisplay, "_make_framebuffer_renderer",
+        lambda _self: (_ for _ in ()).throw(RuntimeError("tidak ada panel")),
+    )
+    monkeypatch.setattr(display_mod, "TkDisplayRenderer", lambda *a, **k: "tk")
+
+    display = LocalDisplay(snapshot_fn=lambda: snap(ScanState.IDLE), backend="auto")
+
+    assert display._make_renderer() == "tk"

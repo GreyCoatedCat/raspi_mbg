@@ -159,6 +159,7 @@ class DisplayConfig:
     """Local 3.5 inch SPI panel that shows scan state to the operator."""
 
     enabled: bool
+    backend: str
     width: int
     height: int
     fullscreen: bool
@@ -580,8 +581,11 @@ def _parse_web(raw: dict[str, Any]) -> WebConfig:
 
 # Bagian 'display' ditambahkan setelah banyak unit sudah punya data/config.json.
 # Karena itu ia OPSIONAL: config lama tetap dapat dimuat dan memakai nilai di bawah.
+VALID_DISPLAY_BACKENDS = ("auto", "framebuffer", "tk", "none")
+
 DISPLAY_DEFAULTS: dict[str, Any] = {
     "enabled": True,
+    "backend": "auto",
     "width": 480,
     "height": 320,
     "fullscreen": True,
@@ -604,12 +608,16 @@ def _parse_display(raw: dict[str, Any]) -> DisplayConfig:
     width = _require_int(sec, "width", "display")
     height = _require_int(sec, "height", "display")
     refresh = _require_num(sec, "refresh_hz", "display")
+    backend = _require_str(sec, "backend", "display").lower()
+    if backend not in VALID_DISPLAY_BACKENDS:
+        raise ConfigError(f"'display.backend' harus salah satu dari {VALID_DISPLAY_BACKENDS}")
     if width < 64 or height < 64:
         raise ConfigError("'display.width' dan 'display.height' harus >= 64 piksel")
     if not (0.5 <= refresh <= 30.0):
         raise ConfigError("'display.refresh_hz' harus di antara 0.5..30.0")
     return DisplayConfig(
         enabled=_require_bool(sec, "enabled", "display"),
+        backend=backend,
         width=width,
         height=height,
         fullscreen=_require_bool(sec, "fullscreen", "display"),
