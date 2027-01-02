@@ -87,20 +87,31 @@ Konfigurasi perangkat yang didukung: **Camera Module 3** (flex CSI), **3.5 inch 
 
 ## Instalasi di Raspberry Pi 4 (OS 64-bit)
 
-Jalankan skrip instalasi otomatis (memasang `python3-picamera2`, `python3-lgpio`, membuat `.venv --system-site-packages`, serta menyalin `data/config.json` & `.env`):
+Jalankan skrip instalasi otomatis (memasang `python3-picamera2`, `python3-lgpio`, memasang `uv`, membuat `.venv` dari `uv.lock`, serta menyalin `data/config.json` & `.env`):
 
 ```zsh
 cd nutriscan-iot-raspi
-chmod +x scripts/install.sh scripts/run.sh deploy/setup_autostart.sh
+chmod +x venv.sh scripts/install.sh scripts/run.sh deploy/setup_autostart.sh
 ./scripts/install.sh
 ```
 
 Cek kesiapan paket, model NCNN, dan CSV nutrisi:
 
 ```zsh
-source .venv/bin/activate
+source venv.sh
 python3 scripts/check_env.py
 ```
+
+### Memakai venv
+
+```zsh
+source venv.sh                  # aktifkan di shell ini
+./venv.sh python main.py        # atau jalankan satu perintah
+uv add nama-paket               # tambah dependensi (memperbarui uv.lock)
+uv sync --locked                # samakan .venv dengan uv.lock
+```
+
+`.venv` dibuat oleh `scripts/install.sh` dengan `--system-site-packages`. Bila `.venv` terhapus, jalankan skrip itu lagi, bukan `uv sync` saja, agar `picamera2` tetap terlihat.
 
 ---
 
@@ -163,7 +174,7 @@ Status `MISS` berarti komponen **wajib** (paket inti, runtime NCNN, bobot model,
 Sebelum produksi, wajib kalibrasi faktor skala (`reference_unit`) menggunakan benda yang beratnya diketahui pasti (misal air mineral 600 g atau anak timbangan 500 g):
 
 ```zsh
-source .venv/bin/activate
+source venv.sh
 python3 scripts/calibrate_hx711.py
 ```
 

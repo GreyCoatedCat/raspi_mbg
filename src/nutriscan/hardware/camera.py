@@ -13,6 +13,13 @@ from nutriscan.core.logger import get_logger
 
 logger = get_logger("CameraManager")
 
+NO_CSI_CAMERA_HINT = (
+    "libcamera tidak mendeteksi sensor kamera. Ini masalah kabel atau konfigurasi OS, bukan aplikasi. "
+    "Matikan Pi, pasang ulang kedua ujung flex di port CAMERA, cek camera_auto_detect/dtoverlay di "
+    "/boot/firmware/config.txt, reboot, lalu jalankan `rpicam-hello --list-cameras` "
+    "(lihat docs/HARDWARE.md §5.1)"
+)
+
 
 class CameraError(RuntimeError):
     """Raised when camera initialization or frame capture fails."""
@@ -49,6 +56,10 @@ class PiCamera2Backend:
             from picamera2 import Picamera2
         except ImportError as exc:
             raise CameraError("picamera2 tidak terpasang (pasang sudo apt install python3-picamera2)") from exc
+
+        list_cameras = getattr(Picamera2, "global_camera_info", None)
+        if list_cameras is not None and not list_cameras():
+            raise CameraError(NO_CSI_CAMERA_HINT)
 
         try:
             cam = Picamera2()

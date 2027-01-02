@@ -258,7 +258,7 @@ class NutriScanDetector:
         try:
             from ultralytics import YOLO
         except ImportError as exc:
-            raise DetectorError("Library ncnn maupun ultralytics tidak terpasang di environment ini") from exc
+            raise DetectorError("Library ncnn maupun ultralytics tidak terpasang di environment ini. Jalankan scripts/install.sh") from exc
 
         t0 = time.perf_counter()
         self._model = YOLO(str(model_path), task="segment")

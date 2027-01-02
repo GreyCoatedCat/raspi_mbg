@@ -173,7 +173,7 @@ flowchart LR
 |---|---|
 | Port tujuan | **CAMERA** (dekat jack audio 3.5mm), **bukan** DISPLAY (dekat slot microSD) |
 | Arah flex cable di sisi Pi | **Kontak emas menghadap port HDMI**; sisi biru menghadap port Ethernet/USB |
-| Arah flex cable di sisi kamera | Kontak emas menghadap **menjauhi** lensa |
+| Arah flex cable di sisi kamera | Kontak emas menghadap **papan kamera (sisi lensa)**; sisi biru menjauhi papan |
 | Pemasangan | Tarik klip hitam ke atas → masukkan flex tegak lurus sampai mentok → tekan klip turun |
 | Keamanan | **Pasang/lepas hanya saat Pi mati total dan adaptor dicabut** |
 
@@ -404,7 +404,7 @@ make test-display HOLD=--no-hold
 Paksa satu backend tertentu:
 
 ```bash
-PYTHONPATH=src python3 scripts/test_display.py --backend framebuffer
+./venv.sh python scripts/test_display.py --backend framebuffer
 ```
 
 ### Pengaturan
@@ -644,15 +644,22 @@ make test-camera
 | `make test-loadcell` menampilkan Raw ADC konstan / tidak berubah | DT atau SCK tertukar, atau HX711 tidak dapat 3.3V | Periksa pin 29/31 dan VCC di pin 17 |
 | Berat melompat liar / tidak stabil | Kabel load cell longgar, atau VCC dari 5V | Periksa 4 kabel jembatan; pastikan **3.3V** |
 | Berat terbaca tapi nilainya salah | Belum dikalibrasi | Jalankan `make calibrate` |
-| Kamera tidak terdeteksi | Flex terbalik, atau salah port (DISPLAY, bukan CAMERA) | Ulangi §5.1; cek `libcamera-hello --list-cameras` |
+| Kamera tidak terdeteksi | Flex terbalik, atau salah port (DISPLAY, bukan CAMERA) | Ulangi §5.1; cek `rpicam-hello --list-cameras` |
 | Layar putih / gelap total | `dtoverlay` salah atau SPI belum aktif | Cek `/boot/firmware/config.txt` (§5.3) |
 | Sentuhan layar meleset / tombol fisik memicu sendiri | `pin_tombol` disetel ulang ke pin milik display | `load_config()` akan menolaknya; kembalikan ke 26 |
 | Ikon petir muncul di layar | Daya kurang | Ganti adaptor ke 5V/3A resmi |
 
+Bila daftar kamera kosong, cek `/boot/firmware/config.txt`:
+
+- Modul resmi Raspberry Pi: `camera_auto_detect=1`.
+- Modul tiruan/pihak ketiga yang tidak terdeteksi otomatis: `camera_auto_detect=0` lalu tambahkan `dtoverlay=` sesuai sensornya (`ov5647`, `imx219`, atau `imx708`).
+
+Reboot setelah mengubahnya. `dmesg | grep -iE "imx|ov5647"` menunjukkan apakah driver gagal membaca chip sensor.
+
 Cek kamera terdeteksi oleh stack libcamera:
 
 ```bash
-libcamera-hello --list-cameras
+rpicam-hello --list-cameras
 ```
 
 ---

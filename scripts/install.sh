@@ -30,8 +30,7 @@ if [[ "$SKIP_APT" != "true" ]] && command -v apt-get >/dev/null 2>&1; then
     echo "[1/4] Memasang paket sistem Raspberry Pi OS (picamera2, lgpio, sqlite3)..."
     sudo apt-get update
     sudo apt-get install -y \
-        python3-venv \
-        python3-pip \
+        curl \
         python3-picamera2 \
         python3-lgpio \
         python3-opencv \
@@ -43,12 +42,18 @@ else
     echo "[1/4] Melewati apt-get (--skip-apt atau apt-get tidak tersedia)."
 fi
 
-echo "[2/4] Membuat virtual environment (.venv --system-site-packages)..."
-python3 -m venv --system-site-packages "$PROJECT_DIR/.venv"
+echo "[2/4] Memastikan uv terpasang..."
+export PATH="$HOME/.local/bin:$PATH"
+if ! command -v uv >/dev/null 2>&1; then
+    curl -LsSf https://astral.sh/uv/0.13.13/install.sh | sh
+fi
 
-echo "[3/4] Memasang dependensi Python..."
-"$PROJECT_DIR/.venv/bin/python" -m pip install --upgrade pip
-"$PROJECT_DIR/.venv/bin/pip" install -r "$PROJECT_DIR/requirements.txt"
+echo "[3/4] Membuat .venv (Python sistem + paket apt) dan memasang dependensi dari uv.lock..."
+cd "$PROJECT_DIR"
+SYSTEM_PYTHON="/usr/bin/python3"
+[[ -x "$SYSTEM_PYTHON" ]] || SYSTEM_PYTHON="$(command -v python3)"
+uv venv --clear --system-site-packages --python "$SYSTEM_PYTHON" .venv
+uv sync --locked
 
 echo "[4/4] Menyiapkan direktori kerja & berkas konfigurasi awal..."
 mkdir -p "$PROJECT_DIR/data/captures" "$PROJECT_DIR/logs"
@@ -67,7 +72,7 @@ fi
 echo ""
 echo "Instalasi selesai!"
 echo "Langkah selanjutnya:"
-echo "  1. source .venv/bin/activate"
+echo "  1. source venv.sh"
 echo "  2. python scripts/check_env.py"
 echo "  3. python scripts/calibrate_hx711.py"
 echo "  4. python main.py"

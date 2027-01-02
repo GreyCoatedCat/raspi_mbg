@@ -140,6 +140,7 @@ def test_detector_real_mode_with_fake_ultralytics(monkeypatch):
         def predict(self, *_args, **_kwargs):
             return [FakeResult()]
 
+    monkeypatch.setitem(sys.modules, "ncnn", None)  # paksa fallback
     monkeypatch.setitem(sys.modules, "ultralytics", types.SimpleNamespace(YOLO=FakeYOLO))
     cfg = ModelConfig(
         variant="416",
