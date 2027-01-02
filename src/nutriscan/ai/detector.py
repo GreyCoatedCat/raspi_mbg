@@ -247,6 +247,11 @@ class NutriScanDetector:
         self._loaded = False
 
     @property
+    def best_candidate(self) -> tuple[str, float] | None:
+        """Highest-scoring class of the last native NCNN run, even below threshold."""
+        return getattr(self._ncnn_engine, "best_candidate", None)
+
+    @property
     def is_loaded(self) -> bool:
         return self._loaded
 

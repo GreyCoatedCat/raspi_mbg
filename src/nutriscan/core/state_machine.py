@@ -113,10 +113,13 @@ class NutriScanStateMachine:
             logger.info("Inferensi selesai. State -> SENDING")
             return True
 
-    def skip_empty_processing(self) -> bool:
+    def skip_empty_processing(self, scan_payload: dict[str, Any] | None = None) -> bool:
         with self._lock:
             if self._state != ScanState.PROCESSING:
                 return False
+            # Hasil kosong menggantikan hasil lama agar layar tidak menampilkan yang basi.
+            self._last_scan_payload = dict(scan_payload) if scan_payload is not None else None
+            self._has_occlusion = False
             self._state = ScanState.COOLDOWN
             logger.info("Tidak ada makanan terdeteksi (dilewati). State -> COOLDOWN")
             return True

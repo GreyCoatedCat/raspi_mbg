@@ -336,6 +336,8 @@ class NcnnSegmentEngine:
         self._net = None
         self._ncnn = None
         self._lock = threading.Lock()
+        # (kelas, skor) tertinggi pada inferensi terakhir, termasuk di bawah ambang.
+        self.best_candidate: tuple[str, float] | None = None
 
     @property
     def class_names(self) -> dict[int, str]:
@@ -400,6 +402,12 @@ class NcnnSegmentEngine:
         t_inf = time.perf_counter()
 
         num_classes = len(self._class_names) or 39
+        det, _ = _normalize_ncnn_blobs(out0, out1, num_classes)
+        scores = det[4 : 4 + num_classes]
+        if scores.size:
+            row, col = np.unravel_index(int(np.argmax(scores)), scores.shape)
+            name = self._class_names.get(int(row), str(int(row)))
+            self.best_candidate = (name, round(float(scores[row, col]), 3))
         cls_ids, confs, boxes, masks = decode_ncnn_seg_outputs(
             out0=out0,
             out1=out1,

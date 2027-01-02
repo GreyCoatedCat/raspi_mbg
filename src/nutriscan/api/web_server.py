@@ -7,6 +7,7 @@ from functools import wraps
 import hmac
 import io
 import logging
+import time
 from typing import Any
 
 import numpy as np
@@ -65,6 +66,52 @@ def build_status_payload(main_app: Any) -> dict[str, Any]:
         "last_scan": snap.last_scan_payload,
         "queue_stats": queue_stats,
     }
+
+
+def build_debug_payload(main_app: Any) -> dict[str, Any]:
+    """Status plus everything the debug screen shows, and scale internals."""
+    lc = main_app.loadcell
+    model = main_app.config.model
+    frame, stamp = main_app.live_frame()
+    raw = lc.last_raw
+    return {
+        **build_status_payload(main_app),
+        "camera": {
+            "backend": main_app.camera.active_backend_name,
+            "size": None if frame is None else f"{frame.shape[1]}x{frame.shape[0]}",
+            "age_s": None if frame is None else round(max(0.0, main_app._clock() - stamp), 1),
+        },
+        "ai": {
+            "model": model.variant,
+            "conf": model.conf_threshold,
+            "mock": model.mock_mode,
+            "timing_ms": main_app.last_timing_ms,
+            "detections": main_app.last_detection_count,
+            "seq": main_app.inference_seq,
+            "best": getattr(main_app.detector, "best_candidate", None),
+        },
+        "scale": {
+            "raw": raw,
+            "tare_offset": lc.offset,
+            "reference_unit": lc.scale,
+            "unclamped_g": None if raw is None else round((raw - lc.offset) / lc.scale, 1),
+            "mock": lc.is_mock,
+        },
+    }
+
+
+def mjpeg_frames(main_app: Any, sleeper=time.sleep):
+    """Yield the live camera as multipart JPEG parts, only when a new frame exists."""
+    last = None
+    while True:
+        main_app.watch_preview()
+        frame, stamp = main_app.live_frame()
+        if frame is not None and stamp != last:
+            last = stamp
+            step = max(1, frame.shape[1] // 640)
+            jpeg = encode_jpeg(np.ascontiguousarray(frame[::step, ::step]))
+            yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + jpeg + b"\r\n"
+        sleeper(0.1)
 
 
 def format_scans_csv(scans: list[dict[str, Any]]) -> str:
@@ -148,6 +195,31 @@ def create_app(main_app: Any) -> Any:
     @app.route("/api/status")
     def status():
         return jsonify(build_status_payload(main_app))
+
+    @app.route("/api/debug")
+    def debug():
+        return jsonify(build_debug_payload(main_app))
+
+    @app.route("/api/stream")
+    def stream():
+        return Response(mjpeg_frames(main_app), mimetype="multipart/x-mixed-replace; boundary=frame")
+
+    @app.route("/api/calibrate", methods=["POST"])
+    @require_api_key
+    def calibrate():
+        body = request.get_json(silent=True) or {}
+        try:
+            result = main_app.calibrate(
+                str(body.get("action", "")),
+                float(body.get("grams") or 0),
+                bool(body.get("persist", True)),
+            )
+        except ValueError as exc:
+            return jsonify({"status": "error", "message": str(exc)}), 400
+        except Exception as exc:
+            logger.error("Kalibrasi gagal: %s", exc)
+            return jsonify({"status": "error", "message": str(exc)}), 409
+        return jsonify({"status": "success", **result})
 
     @app.route("/api/image")
     def image():

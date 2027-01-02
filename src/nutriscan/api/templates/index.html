@@ -1,227 +1,122 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriScan MBG - Edge AI Dashboard</title>
-    <style>
-        :root {
-            --bg: #0b1120;
-            --card: rgba(255, 255, 255, 0.06);
-            --border: rgba(255, 255, 255, 0.14);
-            --accent: #38bdf8;
-            --ok: #10b981;
-            --warn: #f59e0b;
-            --text: #f8fafc;
-            --muted: #94a3b8;
-        }
-        * { box-sizing: border-box; }
-        body {
-            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-            background: radial-gradient(circle at top right, #1e293b, var(--bg));
-            color: var(--text);
-            margin: 0;
-            padding: 20px;
-            min-height: 100vh;
-        }
-        .layout {
-            max-width: 980px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-            gap: 18px;
-        }
-        .card {
-            background: var(--card);
-            backdrop-filter: blur(12px);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 20px;
-        }
-        h1, h2 { margin: 0 0 12px 0; }
-        h1 { font-size: 1.4rem; }
-        h2 { font-size: 1.05rem; color: var(--muted); }
-        .row { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .badge {
-            display: inline-block;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            background: rgba(56, 189, 248, 0.18);
-            color: var(--accent);
-            border: 1px solid rgba(56, 189, 248, 0.45);
-        }
-        .badge.ok { background: rgba(16, 185, 129, 0.18); color: var(--ok); border-color: rgba(16, 185, 129, 0.45); }
-        .badge.warn { background: rgba(245, 158, 11, 0.18); color: var(--warn); border-color: rgba(245, 158, 11, 0.45); }
-        .weight-big { font-size: 2.4rem; font-weight: 800; margin: 10px 0; }
-        .preview {
-            width: 100%;
-            border-radius: 12px;
-            border: 1px solid var(--border);
-            background: #020617;
-            min-height: 200px;
-            object-fit: contain;
-        }
-        .macros {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 10px;
-            margin: 12px 0;
-        }
-        .macro-box {
-            background: rgba(15, 23, 42, 0.7);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 12px;
-        }
-        .macro-label { font-size: 0.8rem; color: var(--muted); }
-        .macro-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
-        ul.items { list-style: none; padding: 0; margin: 0; }
-        ul.items li {
-            display: flex;
-            justify-content: space-between;
-            padding: 8px 0;
-            border-bottom: 1px solid var(--border);
-            font-size: 0.92rem;
-        }
-        .controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
-        button, a.btn {
-            background: rgba(56, 189, 248, 0.2);
-            color: var(--text);
-            border: 1px solid rgba(56, 189, 248, 0.5);
-            border-radius: 10px;
-            padding: 8px 14px;
-            font-weight: 600;
-            cursor: pointer;
-            text-decoration: none;
-            font-size: 0.85rem;
-        }
-        input.token {
-            width: 100%;
-            margin-top: 10px;
-            padding: 8px 10px;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            background: rgba(2, 6, 23, 0.7);
-            color: var(--text);
-        }
-        .muted { color: var(--muted); font-size: 0.85rem; }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NutriScan MBG</title>
+<style>
+:root{--steel:#e6eaec;--paper:#fff;--ink:#14282e;--dim:#56696f;--teal:#0b6e69;--lcd:#c9dccb;--bad:#a8321f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--steel);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:16px}
+main{max-width:1100px;margin:auto;display:grid;gap:16px;grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+@media(max-width:760px){main{grid-template-columns:minmax(0,1fr)}}
+header{grid-column:1/-1;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+h1{font-size:20px;margin:0}h2{font-size:16px;margin:0 0 8px}
+section{background:var(--paper);border-radius:6px;padding:14px;margin-bottom:16px}
+img{display:block;width:100%;background:#000;border-radius:4px;min-height:160px;object-fit:contain}
+.scale{background:var(--lcd);border:6px solid var(--ink);border-radius:10px;padding:10px 16px;text-align:right}
+#weight{font-size:64px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
+.scale div:first-child{text-align:left;font-weight:600}
+dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:0;font-variant-numeric:tabular-nums}
+dt{color:var(--dim)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+button,input,a.btn{font:inherit;padding:7px 12px;border-radius:5px;border:1px solid var(--teal)}
+button{background:var(--teal);color:#fff;cursor:pointer}
+a.btn{color:var(--teal);text-decoration:none}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+input[type=number]{width:110px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+p{margin:6px 0;color:var(--dim)}
+.bad{color:var(--bad);font-weight:600}
+ul{padding:0;list-style:none;margin:8px 0}li{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--steel);padding:5px 0}
+</style>
 </head>
 <body>
-    <div class="layout">
-        <div class="card">
-            <div class="row">
-                <div>
-                    <h1>NutriScan MBG</h1>
-                    <div class="muted">{{ device_id }} • {{ location }}</div>
-                </div>
-                <span id="stateBadge" class="badge">IDLE</span>
-            </div>
-            <div class="weight-big"><span id="weightVal">0.0</span> g</div>
-            <div class="muted" id="queueText">Antrean Sync: -</div>
-            <img id="previewImg" class="preview" alt="Hasil Segmentasi Nampan" />
-            <input id="apiTokenInput" class="token" type="password" placeholder="API Token (opsional, untuk Tare / Trigger / Sync)" />
-            <div class="controls">
-                <button id="btnTrigger" type="button">Scan Manual</button>
-                <button id="btnTare" type="button">Tare (Nol-kan)</button>
-                <button id="btnSync" type="button">Sync Cloud</button>
-                <a class="btn" href="/api/export_csv">Export CSV</a>
-            </div>
-            <div class="muted" id="actionMsg" style="margin-top:8px;"></div>
-        </div>
+<main>
+<header><h1>NutriScan MBG</h1><span>{{ device_id }}, {{ location }}</span></header>
+<div>
+<section><h2>Kamera langsung</h2><img src="/api/stream" id="live" alt="Siaran kamera"></section>
+<section><h2>Hasil AI terakhir</h2><img id="result" alt="Belum ada hasil AI" hidden>
+<p id="none">Belum ada inferensi.</p><ul id="comps"></ul><dl id="nutri"></dl>
+<div class="row"><button data-post="/api/trigger">Scan sekarang</button><button data-post="/api/sync_cloud">Sync cloud</button><a class="btn" href="/api/export_csv">Unduh CSV</a></div></section>
+</div>
+<div>
+<section class="scale"><div id="state">Menghubungkan...</div><span id="weight">0.0</span> g</section>
+<p id="error" class="bad" role="alert"></p>
+<section><h2>Kalibrasi timbangan</h2>
+<label>API key <input type="password" id="key" autocomplete="off"></label>
+<p>Biarkan hanya piring kosong di atas sensor.</p>
+<div class="row"><button data-cal="zero">Nol-kan sekarang</button><label><input type="checkbox" id="persist" checked> Simpan setelah restart</label></div>
+<p>Skala: setelah di-nol-kan, letakkan beban acuan.</p>
+<div class="row"><input type="number" id="known" min="1" placeholder="gram" aria-label="Berat acuan dalam gram"><button data-cal="weight" data-input="known">Kalibrasi skala</button></div>
+<p>Offset manual: angka positif mengurangi bacaan.</p>
+<div class="row"><input type="number" id="off" placeholder="gram" aria-label="Offset dalam gram"><button data-cal="offset" data-input="off">Terapkan offset</button></div>
+<p id="msg" role="status"></p></section>
+<section><h2>Debug</h2><dl id="debug"></dl></section>
+</div>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const key = $("key");
+key.value = sessionStorage.getItem("nutriscan_api_token") || "";
+key.oninput = () => sessionStorage.setItem("nutriscan_api_token", key.value);
 
-        <div class="card">
-            <h2>Estimasi Gizi Nampan Terakhir</h2>
-            <div class="macros">
-                <div class="macro-box"><div class="macro-label">Energi</div><div class="macro-val" id="mEnergi">- kkal</div></div>
-                <div class="macro-box"><div class="macro-label">Protein</div><div class="macro-val" id="mProtein">- g</div></div>
-                <div class="macro-box"><div class="macro-label">Lemak</div><div class="macro-val" id="mLemak">- g</div></div>
-                <div class="macro-box"><div class="macro-label">Karbohidrat</div><div class="macro-val" id="mKarbo">- g</div></div>
-            </div>
-            <h2>Komponen Menu Terdeteksi</h2>
-            <ul class="items" id="compList"></ul>
-        </div>
-    </div>
+async function post(url, body) {
+  $("msg").textContent = "Memproses...";
+  $("msg").className = "";
+  try {
+    const res = await fetch(url, {method: "POST", headers: {"Authorization": "Bearer " + key.value.trim(), "Content-Type": "application/json"}, body: JSON.stringify(body || {})});
+    const data = await res.json();
+    $("msg").className = res.ok ? "" : "bad";
+    $("msg").textContent = data.message || (res.ok ? (data.saved === false ? "Diterapkan, tidak disimpan (sensor simulasi)." : "Berhasil.") : "Gagal " + res.status);
+  } catch (e) {
+    $("msg").textContent = "Pi tidak terjangkau.";
+  }
+}
+document.querySelectorAll("[data-post]").forEach(b => b.onclick = () => post(b.dataset.post));
+document.querySelectorAll("[data-cal]").forEach(b => b.onclick = () => post("/api/calibrate", {action: b.dataset.cal, grams: b.dataset.input ? Number($(b.dataset.input).value) : 0, persist: $("persist").checked}));
 
-    <script>
-        const tokenInput = document.getElementById("apiTokenInput");
-        tokenInput.value = sessionStorage.getItem("nutriscan_api_token") || "";
-        tokenInput.addEventListener("input", () => {
-            sessionStorage.setItem("nutriscan_api_token", tokenInput.value);
-        });
+function pairs(el, rows) {
+  el.replaceChildren(...rows.flatMap(([k, v]) => ["dt", "dd"].map((tag, i) => {
+    const n = document.createElement(tag);
+    n.textContent = i ? (v ?? "-") : k;
+    return n;
+  })));
+}
+const STATES = {IDLE: "Siap", STABILIZING: "Menimbang", PROCESSING: "Memindai", SENDING: "Mengirim", COOLDOWN: "Selesai"};
+let seq = 0, lost = false;
 
-        async function postAction(endpoint) {
-            const msgEl = document.getElementById("actionMsg");
-            try {
-                const res = await fetch(endpoint, {
-                    method: "POST",
-                    headers: { "Authorization": "Bearer " + tokenInput.value.trim() }
-                });
-                const body = await res.json();
-                msgEl.textContent = body.message || body.status || ("HTTP " + res.status);
-            } catch (err) {
-                msgEl.textContent = "Error: " + err;
-            }
-        }
-
-        document.getElementById("btnTrigger").addEventListener("click", () => postAction("/api/trigger"));
-        document.getElementById("btnTare").addEventListener("click", () => postAction("/api/tare"));
-        document.getElementById("btnSync").addEventListener("click", () => postAction("/api/sync_cloud"));
-
-        let lastScanId = null;
-
-        async function pollStatus() {
-            try {
-                const res = await fetch("/api/status");
-                const data = await res.json();
-
-                const badge = document.getElementById("stateBadge");
-                badge.textContent = data.state;
-                badge.className = "badge " + (data.state === "PROCESSING" || data.state === "STABILIZING" ? "warn" : "ok");
-
-                document.getElementById("weightVal").textContent = Number(data.current_weight_g || 0).toFixed(1);
-                const q = data.queue_stats || {};
-                document.getElementById("queueText").textContent =
-                    `Total: ${q.total || 0} | Pending: ${q.pending || 0} | Synced: ${q.synced || 0}`;
-
-                const scan = data.last_scan;
-                if (scan) {
-                    const gizi = scan.total_gizi || {};
-                    document.getElementById("mEnergi").textContent = gizi.energi_kcal != null ? `${gizi.energi_kcal} kkal` : "- kkal";
-                    document.getElementById("mProtein").textContent = gizi.protein_g != null ? `${gizi.protein_g} g` : "- g";
-                    document.getElementById("mLemak").textContent = gizi.lemak_g != null ? `${gizi.lemak_g} g` : "- g";
-                    document.getElementById("mKarbo").textContent = gizi.karbohidrat_g != null ? `${gizi.karbohidrat_g} g` : "- g";
-
-                    const ul = document.getElementById("compList");
-                    ul.replaceChildren();
-                    const comps = scan.komponen || {};
-                    for (const [name, info] of Object.entries(comps)) {
-                        const li = document.createElement("li");
-                        const left = document.createElement("span");
-                        left.textContent = name;
-                        const right = document.createElement("span");
-                        const pct = ((info.proporsi || 0) * 100).toFixed(1);
-                        const grams = info.estimasi_gram != null ? `${info.estimasi_gram} g` : "-";
-                        const kcal = info.gizi && info.gizi.energi_kcal != null ? ` • ${info.gizi.energi_kcal} kkal` : "";
-                        right.textContent = `${pct}% (~${grams}${kcal})`;
-                        li.append(left, right);
-                        ul.appendChild(li);
-                    }
-
-                    if (scan.scan_id !== lastScanId) {
-                        lastScanId = scan.scan_id;
-                        document.getElementById("previewImg").src = "/api/image?t=" + Date.now();
-                    }
-                }
-            } catch (_e) {
-                // Abaikan error polling sementara
-            }
-        }
-
-        pollStatus();
-        setInterval(pollStatus, 800);
-    </script>
+async function poll() {
+  try {
+    const d = await (await fetch("/api/debug")).json();
+    if (lost) { lost = false; $("live").src = "/api/stream?t=" + Date.now(); }
+    const s = d.scale, a = d.ai, c = d.camera, t = a.timing_ms || {};
+    $("state").textContent = STATES[d.state] || d.state;
+    $("weight").textContent = Number(d.current_weight_g || 0).toFixed(1);
+    $("error").textContent = [d.last_error, d.has_occlusion && "Piring tertutup sebagian.", s.mock && "Sensor berat SIMULASI, bukan hardware."].filter(Boolean).join(" ");
+    pairs($("debug"), [["State", d.state], ["Stabil", d.stable_elapsed_s + " s"], ["Berat terkunci", d.locked_weight_g], ["Bacaan tanpa batas", s.unclamped_g + " g"], ["ADC mentah", s.raw && Math.round(s.raw)], ["Offset nol", Math.round(s.tare_offset)], ["Unit per gram", Number(s.reference_unit).toFixed(3)], ["Kamera", c.backend], ["Resolusi", c.size], ["Umur frame", c.age_s && c.age_s + " s"], ["Model", a.model + ", conf " + a.conf + (a.mock ? " (mock)" : "")], ["AI total", t.total && Math.round(t.total) + " ms"], ["pre / infer / post", t.total && [t.preprocess, t.inference, t.postprocess].map(x => Math.round(x || 0)).join(" / ")], ["Deteksi", a.detections], ["Skor tertinggi", a.best && a.best[0] + " " + a.best[1]], ["Antrean sync", (d.queue_stats || {}).pending]]);
+    if (a.seq !== seq) {
+      seq = a.seq;
+      $("result").src = "/api/image?t=" + Date.now();
+      $("result").hidden = false;
+      $("none").textContent = a.detections ? "" : "Tidak ada makanan terdeteksi.";
+      const scan = (a.detections && d.last_scan) || {};
+      $("comps").replaceChildren(...Object.entries(scan.komponen || {}).map(([name, i]) => {
+        const li = document.createElement("li");
+        const label = document.createElement("span"), value = document.createElement("span");
+        label.textContent = name;
+        value.textContent = ((i.proporsi || 0) * 100).toFixed(1) + "%" + (i.estimasi_gram != null ? ", " + i.estimasi_gram + " g" : "");
+        li.append(label, value);
+        return li;
+      }));
+      pairs($("nutri"), Object.entries(scan.total_gizi || {}).map(([k, v]) => [{energi_kcal: "Energi (kkal)", protein_g: "Protein (g)", lemak_g: "Lemak (g)", karbohidrat_g: "Karbohidrat (g)"}[k] || k, v]));
+    }
+  } catch (e) {
+    lost = true;
+    $("state").textContent = "Koneksi terputus";
+  }
+  setTimeout(poll, 700);
+}
+poll();
+</script>
 </body>
 </html>

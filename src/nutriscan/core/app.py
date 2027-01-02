@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import queue
 import signal
@@ -115,6 +116,12 @@ class NutriScanApp:
         self._preview_at: float = 0.0
         self._preview_interval_s = 1.0 / max(0.2, config.display.debug_preview_hz)
 
+        # Waktu frame terakhir yang berhasil, dan batas waktu penonton web.
+        self._preview_stamp: float = 0.0
+        self._web_watch_until: float = 0.0
+        self.inference_seq = 0
+        self.last_detection_count: int | None = None
+
         self._btn_fisik = None
         self.local_display: LocalDisplay | None = None
         self._running = False
@@ -150,6 +157,65 @@ class NutriScanApp:
         offset = self.loadcell.tare()
         self.sm.update_weight(0.0, 0.0)
         return offset
+
+    def calibrate(self, action: str, grams: float = 0.0, persist: bool = True) -> dict[str, Any]:
+        """Zero, offset or span-calibrate the scale from the web UI, then save it.
+
+        action: "zero" (current load becomes 0), "offset" (subtract `grams` from
+        readings) or "weight" (the load now on the scale weighs `grams`).
+        persist keeps this zero across restarts by turning off auto-tare on boot.
+        """
+        if self.sm.state in (ScanState.PROCESSING, ScanState.SENDING):
+            raise RuntimeError("Sedang memindai, coba lagi sebentar")
+        lc = self.loadcell
+        if action == "zero":
+            lc.tare()
+        elif action == "offset":
+            if not -20000 <= grams <= 20000 or grams == 0:
+                raise ValueError("Isi offset antara -20000 dan 20000 g, bukan 0")
+            lc.offset += grams * lc.scale
+        elif action == "weight":
+            if not 1 <= grams <= 20000:
+                raise ValueError("Isi berat acuan antara 1 dan 20000 g")
+            delta = lc.read_raw_average(self.config.loadcell.tare_samples) - lc.offset
+            if abs(delta) / grams < 10:  # terlalu kecil: beban belum diletakkan
+                raise ValueError("Beban acuan tidak terbaca. Nol-kan dulu, lalu letakkan beban")
+            lc.scale = delta / grams
+        else:
+            raise ValueError("Aksi kalibrasi tidak dikenal")
+
+        lc.stability.reset()
+        if self.sm.state == ScanState.STABILIZING:
+            self.sm.abort_stabilizing()
+        saved = False
+        if not lc.is_mock:
+            self._save_calibration(persist)
+            saved = True
+        return {"tare_offset": lc.offset, "reference_unit": lc.scale, "saved": saved}
+
+    def _save_calibration(self, persist: bool) -> None:
+        source = self.config.config_path
+        target = source.with_name("config.json") if source.name == "config.example.json" else source
+        data = json.loads((target if target.exists() else source).read_text(encoding="utf-8"))
+        data["loadcell"].update(
+            reference_unit=float(self.loadcell.scale),
+            tare_offset=round(float(self.loadcell.offset), 2),
+            auto_tare_on_boot=not persist,
+        )
+        tmp = target.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        tmp.replace(target)
+
+    def watch_preview(self) -> None:
+        """Called by the web stream: keep the camera thread capturing for 2 s."""
+        self._web_watch_until = self._clock() + 2.0
+
+    def _web_watching(self) -> bool:
+        return self._clock() < self._web_watch_until
+
+    def live_frame(self) -> tuple[np.ndarray | None, float]:
+        with self._preview_lock:
+            return self._preview_frame_bgr, self._preview_stamp
 
     def trigger_manual_scan(self) -> bool:
         """Manually trigger capture/inference via button or Web API."""
@@ -211,10 +277,13 @@ class NutriScanApp:
             analysis, annotated = self.detector.analyze(captured, weight_total_g=locked_weight_g)
             self.last_drawn_frame_bgr = annotated if annotated is not None else captured.copy()
             self.last_timing_ms = dict(analysis.timing_ms)
+            self.last_detection_count = analysis.detection_count
+            self.inference_seq += 1
             logger.info("\n%s", format_analysis_report(analysis))
 
             if analysis.detection_count == 0 and not self.config.storage.send_empty_detections:
-                self.sm.skip_empty_processing()
+                logger.info("Skor tertinggi model: %s", self.detector.best_candidate)
+                self.sm.skip_empty_processing(analysis.to_dict())
                 self._enter_cooldown()
                 return None
 
@@ -247,9 +316,11 @@ class NutriScanApp:
         sedang dipakai pipeline dan layar menampilkan frame scan itu sendiri.
         """
         now = self._clock()
-        if (now - self._preview_at) < self._preview_interval_s:
+        watching = self._web_watching()
+        interval = min(0.2, self._preview_interval_s) if watching else self._preview_interval_s
+        if (now - self._preview_at) < interval:
             return
-        if self.sm.state not in (ScanState.IDLE, ScanState.STABILIZING):
+        if not watching and self.sm.state not in (ScanState.IDLE, ScanState.STABILIZING):
             return
         # Dicatat lebih dulu agar kamera yang mati tidak membuat loop berputar cepat.
         self._preview_at = now
@@ -260,6 +331,7 @@ class NutriScanApp:
             return
         with self._preview_lock:
             self._preview_frame_bgr = frame
+            self._preview_stamp = now
 
     def preview_frame(self) -> PreviewFrame | None:
         """Camera image the debug screen should show for the current state."""
@@ -311,7 +383,7 @@ class NutriScanApp:
         _try_pin_core(1, "CamThread")
         while self._running:
             if not self._snapshot_event.wait(timeout=0.1):
-                if self._debug_preview_enabled():
+                if self._debug_preview_enabled() or self._web_watching():
                     self._capture_preview()
                 continue
             self._snapshot_event.clear()

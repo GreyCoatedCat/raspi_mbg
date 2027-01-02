@@ -115,6 +115,14 @@ uv sync --locked                # samakan .venv dengan uv.lock
 
 ---
 
+## Dashboard Web
+
+Jalankan `./scripts/run.sh`, lalu buka `http://<ip-pi>:5000` dari perangkat di jaringan yang sama. Halaman ini menampilkan kamera langsung, hasil AI, data debug, dan kalibrasi timbangan. Tombol aksi memerlukan `NUTRISCAN_API_KEY` dari `.env`. Siapa pun di jaringan itu dapat melihat kamera tanpa kunci.
+
+**Piring tetap di atas sensor:** letakkan piring kosong, lalu tekan *Nol-kan sekarang* dengan *Simpan setelah restart* tercentang. Untuk kalibrasi skala, setelah di-nol-kan letakkan beban yang beratnya diketahui di atas piring.
+
+---
+
 ## Pengecekan Komponen (Hasil Ditahan di Layar)
 
 Setiap skrip pengecekan komponen **menahan hasilnya di layar sampai Anda sendiri yang menutupnya**, sehingga aman dijalankan lewat VNC/SSH tanpa hasil yang langsung hilang saat proses selesai.

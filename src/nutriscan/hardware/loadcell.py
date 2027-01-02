@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass
 import math
+import threading
 from statistics import median
 import time
 from typing import Callable, Protocol
@@ -379,6 +380,9 @@ class LoadCell:
         self._sleeper = sleeper
         self.offset = config.tare_offset
         self.scale = config.reference_unit
+        self.last_raw: float | None = None
+        # Satu pembaca HX711 sekaligus: thread sensor dan web berbagi pin yang sama.
+        self._lock = threading.RLock()
         self._is_mock = backend is not None and isinstance(backend, MockHX711Backend)
         self.stability = WeightStabilityMonitor(config)
 
@@ -450,23 +454,24 @@ class LoadCell:
             self.tare()
 
     def _collect_raw_samples(self, count: int) -> list[float]:
-        if self._backend is None:
-            raise LoadCellError("LoadCell belum diinisialisasi; panggil init_loadcell() dulu")
-        samples: list[float] = []
-        last_exc: Exception | None = None
-        for idx in range(count):
-            try:
-                samples.append(self._backend.read_raw())
-            except Exception as exc:
-                last_exc = exc
-                logger.warning("Gagal baca sampel HX711 ke-%d: %s", idx + 1, exc)
-                if not samples and idx >= 1:
-                    break
-            if idx + 1 < count and not self._is_mock:
-                self._sleeper(0.02)
-        if not samples:
-            raise LoadCellError(f"Semua pembacaan sampel HX711 gagal: {last_exc}")
-        return samples
+        with self._lock:
+            if self._backend is None:
+                raise LoadCellError("LoadCell belum diinisialisasi; panggil init_loadcell() dulu")
+            samples: list[float] = []
+            last_exc: Exception | None = None
+            for idx in range(count):
+                try:
+                    samples.append(self._backend.read_raw())
+                except Exception as exc:
+                    last_exc = exc
+                    logger.warning("Gagal baca sampel HX711 ke-%d: %s", idx + 1, exc)
+                    if not samples and idx >= 1:
+                        break
+                if idx + 1 < count and not self._is_mock:
+                    self._sleeper(0.02)
+            if not samples:
+                raise LoadCellError(f"Semua pembacaan sampel HX711 gagal: {last_exc}")
+            return samples
 
     def read_raw_average(self, samples: int | None = None) -> float:
         """Return trimmed mean of raw HX711 ADC counts (for calibration & diagnostics)."""
@@ -489,9 +494,12 @@ class LoadCell:
             avg_raw = self.read_raw_average(self._config.read_samples)
         except LoadCellError as exc:
             logger.error("Kegagalan pembacaan HX711 (%s); mencoba re-inisialisasi...", exc)
-            self.close()
-            self._backend, self._is_mock = self._create_backend()
-            avg_raw = self.read_raw_average(self._config.read_samples)
+            with self._lock:
+                self.close()
+                self._backend, self._is_mock = self._create_backend()
+                avg_raw = self.read_raw_average(self._config.read_samples)
+
+        self.last_raw = avg_raw
 
         weight = (avg_raw - self.offset) / self.scale
         if weight < self._config.deadband_g:

@@ -69,6 +69,13 @@ if [[ ! -f "$PROJECT_DIR/.env" ]]; then
     echo "Dibuat: .env (chmod 600 — isi kredensial produksi Anda)."
 fi
 
+# Tombol kalibrasi di dashboard web butuh API key; buat bila masih kosong.
+if grep -q '^NUTRISCAN_API_KEY=$' "$PROJECT_DIR/.env"; then
+    KEY="$(python3 -c 'import secrets; print(secrets.token_urlsafe(12))')"
+    sed -i "s|^NUTRISCAN_API_KEY=$|NUTRISCAN_API_KEY=$KEY|" "$PROJECT_DIR/.env"
+    echo "API key dashboard dibuat (lihat .env)."
+fi
+
 echo ""
 echo "Instalasi selesai!"
 echo "Langkah selanjutnya:"

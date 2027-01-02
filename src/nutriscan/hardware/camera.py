@@ -70,6 +70,9 @@ class PiCamera2Backend:
                 )
             )
             cam.start()
+            # Camera Module 3: default fokus manual. Aktifkan autofokus kontinu bila ada.
+            if "AfMode" in getattr(cam, "camera_controls", {}):
+                cam.set_controls({"AfMode": 2})
             if self._warmup_s > 0:
                 self._sleeper(self._warmup_s)
             self._cam = cam
